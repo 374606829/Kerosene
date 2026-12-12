@@ -71,8 +71,24 @@ Start the game, press **Ctrl+Shift+Esc**, go to **Details**, right-click your em
 location**: a folder opens with it selected. Close the game, run `install.bat`, press **2**, drag that .exe in and press
 Enter.
 
+**1. Find it.** Start the game, press **Ctrl+Shift+Esc**, go to **Details** and find your emulator's .exe (the table
+below says which one).
+
+
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/a2546a4b-c2f5-4936-b208-ce6e60d0b544" alt="Install guide: find your emulator's .exe in Task Manager, open its file location, then drag it into install.bat" width="100%">
+  <img src="https://github.com/user-attachments/assets/5c43d157-2083-472a-81ad-18f623a956c4" alt="Task Manager's Details tab with larp.exe selected" width="100%">
+</p>
+
+**2. Open its folder.** Right-click it and pick **Open file location**: a folder opens with the .exe selected. Leave
+that folder open and close the game.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/2d5fd303-1e26-4acd-b3f0-8b48de2f9c75" alt="Right-click larp.exe, Open file location: its folder opens with larp.exe selected" width="100%">
+</p>
+
+**3. Drag it in.** Run `install.bat`, press **2**, drag that .exe onto the window and press **Enter**.
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/3d3e0033-87cf-4ef2-8147-54eb56b41ba0" alt="install.bat: press 2, drag larp.exe in, press Enter" width="100%">
 </p>
 
 | Your build | Drag in | Zip |
