@@ -72,7 +72,7 @@ location**: a folder opens with it selected. Close the game, run `install.bat`, 
 Enter.
 
 <p align="center">
-  <img src="art/install-guide.png" alt="Install guide: find your emulator's .exe in Task Manager, open its file location, then drag it into install.bat" width="100%">
+  <img src="https://github.com/user-attachments/assets/a2546a4b-c2f5-4936-b208-ce6e60d0b544" alt="Install guide: find your emulator's .exe in Task Manager, open its file location, then drag it into install.bat" width="100%">
 </p>
 
 | Your build | Drag in | Zip |
