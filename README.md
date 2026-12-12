@@ -52,8 +52,9 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 ## Install
 
 1. Download the zip for your build (the table at the top) from [kerosene.gg/download](https://kerosene.gg/download/).
-2. Extract it and double-click **`install.bat`**: **[1]** finds your game, or **[2]** drag in the file you start the
-   game with. It backs up what it replaces, needs no admin rights and nothing from the internet.
+2. Extract it and double-click **`install.bat`**: **[1]** finds your game, or **[2]** drag in your emulator's .exe
+   ([which one?](#which-exe-do-i-drag-in)). It backs up what it replaces, needs no admin rights and nothing from the
+   internet.
 3. Start the game and press the menu key:
 
 | Emulator | Menu key |
@@ -63,6 +64,29 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 | larp, GIMZZY's build, larp-amd, LarpCity, MiniXS, bandaid, Vodka | **F4** |
 | Nerr | **F5** |
 | Any, on a pad | **RB + d-pad left** (R1 + left) |
+
+### Which .exe do I drag in?
+
+Start the game, press **Ctrl+Shift+Esc**, go to **Details**, right-click your emulator's .exe and pick **Open file
+location**: a folder opens with it selected. Close the game, run `install.bat`, press **2**, drag that .exe in and press
+Enter.
+
+<p align="center">
+  <img src="art/install-guide.png" alt="Install guide: find your emulator's .exe in Task Manager, open its file location, then drag it into install.bat" width="100%">
+</p>
+
+| Your build | Drag in | Zip |
+|---|---|---|
+| larp (CNF), GIMZZY's build, larp-amd, LarpCity, Nerr | `larp.exe` | larp |
+| Vodka | `vodka.exe` | larp |
+| bandaid | `bandaid.exe` | larp |
+| MiniXS | `MiniXS.exe` | larp |
+| VIctory | `victory.exe` | victory-darner |
+| foxhound | `foxhound.exe` | victory-darner |
+| Ocean Drive | `OceanDrive.exe` | victory-darner |
+| darner | `darner.exe` | victory-darner |
+
+Not a launcher (`vodka-launcher.exe`, `larp-launcher.exe`, `Nerr Launcher.exe`) and not the game's own .exe.
 
 **Updating:** close the game and double-click **`update.bat`** (in the zip and in your `Kerosene` folder). It finds
 every copy, checks the download against the release's SHA-256 list and keeps your settings. Installing by hand, per
