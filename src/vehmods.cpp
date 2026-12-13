@@ -225,6 +225,61 @@ bool addPart(const Info& info, uint64_t def) {
     }
 }
 
+// The parts a car accepts (issue #128 by fraustiz; the method from menyoo-dx12 v3.1.x, MIT, max_out_vehicle_lsc_mods):
+// the game lists them for the car's ECS id, slot by slot, into { u32 capacity; u32 count; u32* data }, the data freed
+// with the game's own free. Build 1.0.2.1 only, every call under SEH.
+namespace {
+constexpr uint64_t kSlotListRva = 0x03816DB0;   // (u32 ecs, List* out): the car's slots
+constexpr uint64_t kSlotPartsRva = 0x03817190;  // (u32 ecs, u32 slot, List* out): the parts for a slot
+constexpr uint64_t kListFreeRva = 0x04D9C130;   // (void* data)
+struct GameList { uint32_t capacity, count; uint64_t data, spare[2]; };
+using SlotListFn = void(__fastcall*)(uint32_t, GameList*);
+using SlotPartsFn = void(__fastcall*)(uint32_t, uint32_t, GameList*);
+using ListFreeFn = void(__fastcall*)(uint64_t);
+int g_listOk = 0;  // 0 unchecked, 1 usable, -1 not (off build, or a fault: never again this session)
+
+bool listOk() {
+    if (!g_listOk) g_listOk = check() && executable(kSlotListRva) && executable(kSlotPartsRva) && executable(kListFreeRva) ? 1 : -1;
+    return g_listOk > 0;
+}
+
+// -1: the call faulted. Otherwise the count (at most cap copied).
+int guardedList(uint32_t ecs, uint32_t slotHash, bool slots, uint32_t* out, int cap) {
+    GameList l = {};
+    __try {
+        if (slots) reinterpret_cast<SlotListFn>(g_base + kSlotListRva)(ecs, &l);
+        else reinterpret_cast<SlotPartsFn>(g_base + kSlotPartsRva)(ecs, slotHash, &l);
+        int n = 0;
+        if (l.count && pointerLike(l.data)) {
+            n = int(l.count < uint32_t(cap) ? l.count : uint32_t(cap));
+            for (int i = 0; i < n; ++i) out[i] = reinterpret_cast<const uint32_t*>(l.data)[i];
+        }
+        if (l.data) reinterpret_cast<ListFreeFn>(g_base + kListFreeRva)(l.data);
+        return n;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return -1;
+    }
+}
+
+bool readList(const Info& info, uint32_t slotHash, bool slots, std::vector<uint32_t>* out) {
+    out->clear();
+    if (!info.ecs || !listOk()) return false;
+    constexpr int kCap = 512;
+    uint32_t buf[kCap];
+    const int n = guardedList(info.ecs, slotHash, slots, buf, kCap);
+    if (n < 0) {
+        g_listOk = -1;
+        util::log("vmods: the game's part list faulted: switched off for this session");
+        return false;
+    }
+    out->assign(buf, buf + n);
+    return true;
+}
+}  // namespace
+
+bool slotList(const Info& info, std::vector<uint32_t>* out) { return readList(info, 0, true, out); }
+bool slotParts(const Info& info, uint32_t slotHash, std::vector<uint32_t>* out) { return readList(info, slotHash, false, out); }
+
 namespace {
 bool paintSlot(uint32_t s) { return s == 0xFDB508CBu || s == 0x96853611u || s == 0x5A3D8325u || s == 0x32A87BF6u; }
 uint8_t toByte(int32_t v) { return uint8_t(v < 0 ? 0 : v > 255 ? 255 : v); }
@@ -346,6 +401,14 @@ bool parts(const Info&, std::vector<Part>* out) {
     return false;
 }
 bool addPart(const Info&, uint64_t) { return false; }
+bool slotList(const Info&, std::vector<uint32_t>* out) {
+    out->clear();
+    return false;
+}
+bool slotParts(const Info&, uint32_t, std::vector<uint32_t>* out) {
+    out->clear();
+    return false;
+}
 bool findItems(const uint32_t*, int n, uint64_t* out) {
     for (int k = 0; k < n; ++k) out[k] = 0;
     return false;

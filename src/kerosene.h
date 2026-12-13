@@ -189,6 +189,9 @@ uint32_t kit(const Info& info);                                   // its mod kit
 struct Part { uint64_t def = 0; uint32_t hash = 0; };             // a fitted item: the game's item def and its hash
 bool parts(const Info& info, std::vector<Part>* out);             // the parts fitted now (false: can't be read)
 bool addPart(const Info& info, uint64_t def);                     // the game's own add, no kit check (1.0.2.1 only)
+// The slots a car has, and the parts it accepts in one (issue #128): the game's own lists (1.0.2.1 only; false: unreadable).
+bool slotList(const Info& info, std::vector<uint32_t>* out);
+bool slotParts(const Info& info, uint32_t slotHash, std::vector<uint32_t>* out);
 // The item definitions with these hashes, from the game's mod item catalog (0 where none; false: unreadable).
 bool findItems(const uint32_t* hashes, int n, uint64_t* out);
 // The game's paint items (0.10.2, PR #23 by Marek-Codex): every mod item of the item database that is a paint, with

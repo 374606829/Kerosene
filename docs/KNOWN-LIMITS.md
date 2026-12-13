@@ -3,7 +3,7 @@
 These need a native function GTA VI 1.0.2.1 doesn't have, or one nobody has found yet. The rows are in the menu,
 marked **N/A**, and say what to use instead.
 
-- Liveries and part upgrades (engine power and top speed work). Custom paint and nitrous are in Vehicle > Vehicle
+- Liveries. Custom paint and nitrous are in Vehicle > Vehicle
   Modifications (Vehicle Mods, since 0.10.2): they fit the game's own mod items with the four-cell fit (vehicle, item, false). Paint is matched to the
   nearest of the game's own paints (about 4,000 in 1.0.2.1), so an exact RGB value can land a shade off. A vehicle with
   no mod component (some can't be modded) ignores the calls: the menu says so. Performance parts are items of each
