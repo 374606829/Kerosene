@@ -438,6 +438,7 @@ int buildMenu() {
             freecam::ghost(false);
             freecam::setActive(false);
             noclip::off();
+            spooner::off();
             firstperson::off();
             player::reset();
             world::reset();
@@ -493,7 +494,7 @@ int buildMenu() {
         .val([] { const int n = ui::unseenNewCount(); return n ? util::fmt("%d", n) : std::string(); })
         .toggle("Experimental Options", &s.experimental,
                 "EXP options are built on natives whose GTA VI arguments aren't confirmed in game yet. Off: they're locked.", persist)
-        .action("Turn Everything Off", "Switch off every Kerosene effect: player, world, visuals, NPC, freecam, noclip.", [] {
+        .action("Turn Everything Off", "Switch off every Kerosene effect: player, world, visuals, NPC, freecam, noclip, Spooner Mode, the Sandbox's toys.", [] {
             freecam::ghost(false);
             freecam::setActive(false);
             noclip::off();
@@ -546,9 +547,10 @@ int buildMenu() {
                 for (int& k : ui::settings.keys) k = 0;
                 for (int& k : ui::settings.pads) k = 0;
                 save();
-                util::notify("Hotkeys reset: %s / %s / %s / %s / %s", ui::keyName(ui::hotkey(ui::Hotkey::Menu)).c_str(),
+                util::notify("Hotkeys reset: %s / %s / %s / %s / %s / %s", ui::keyName(ui::hotkey(ui::Hotkey::Menu)).c_str(),
                              ui::keyName(ui::hotkey(ui::Hotkey::CleanMode)).c_str(), ui::keyName(ui::hotkey(ui::Hotkey::Ghost)).c_str(),
-                             ui::keyName(ui::hotkey(ui::Hotkey::Noclip)).c_str(), ui::keyName(ui::hotkey(ui::Hotkey::FirstPerson)).c_str());
+                             ui::keyName(ui::hotkey(ui::Hotkey::Noclip)).c_str(), ui::keyName(ui::hotkey(ui::Hotkey::FirstPerson)).c_str(),
+                             ui::keyName(ui::hotkey(ui::Hotkey::Spooner)).c_str());
                 ui::refresh();
             })
             .info("Pad", "Every hotkey can have a pad combo: on its row, hold one pad button and press another (Xbox, PlayStation "
