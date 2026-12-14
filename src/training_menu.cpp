@@ -131,6 +131,16 @@ void editPoints(int who, training::Skill skill) {
         ui::refresh();
     });
 }
+void healthRows(ui::Menu &m, int who) {
+    m.info("Max Health", "The character's maximum health. Each strength level adds 10, as the game's own workouts do.",
+           [who] { return number(readout(who).fitness.maxHealth); })
+        .info("Max Stamina", "The character's maximum stamina. Each cardio level adds 10, as the game's own workouts do.",
+              [who] { return number(readout(who).fitness.maxStamina); })
+        .info("Muscle / Weight", "The body the game shows for this character's strength and weight (0 to 100).", [who] {
+            const auto &f = readout(who).fitness;
+            return number(f.muscle) + " / " + number(f.weight);
+        });
+}
 void addSkill(ui::Menu &m, int who, training::Skill skill, training::Value current) {
     auto &s = settings[who][skill];
     s.level = current.level + 1;

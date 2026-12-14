@@ -15,6 +15,9 @@ inline bool allowed(int who, Skill skill, Value v) {
     return v.level >= 0 && v.level <= highest(who, skill) && v.points >= 0 && v.sessions >= 0 &&
            v.sessions <= (skill == Focus ? 0 : 3);
 }
+// One regular strength or cardio level is one reward item: +10 to the character's maximum health or stamina
+// (Game Modes / Shared 1.0.2.1, research/training/NOTES.md).
+constexpr int kRewardPerLevel = 10;
 unsigned ready(double now, unsigned wanted);
 bool read(int who, Skill skill, Value &result);
 bool write(int who, Skill skill, Value desired);

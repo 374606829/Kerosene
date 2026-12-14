@@ -134,6 +134,7 @@ void syncStat(int who, Skill skill, int level) {
     if (STATS::STAT_ID_IS_VALID(key) && STATS::STAT_ID_GET_INT(key, reinterpret_cast<Any>(&old)) && int(old) != level)
         STATS::STAT_ID_SET_INT(key, level);
 }
+constexpr int kAttrWeight = 14, kAttrMuscle = 29, kAttrMaxHealth = 30, kAttrMaxStamina = 31;
 void syncAppearance(int who, int level) {
     constexpr int muscleLook[] = {40, 60, 80, 90, 100};
     constexpr uint64_t charId = 0x0cde8acb5d22736dull, get = 0x5bea2e0b99571f5aull, set = 0xc9441974e6fa0bd7ull;
@@ -153,6 +154,25 @@ void syncAppearance(int who, int level) {
         if (ped.valid() && ATTRIBUTE::GET_ATTRIBUTE_RANK(ped, 29) != target)
             ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK(ped, 29, target);
     }
+}
+// A level set here skips the game's settlement, and with it the reward item it would hand out (or take back): +10 to
+// max health per regular strength level, +10 to max stamina per cardio level. Applied as the difference, so a level
+// the game itself moved and a lock put back nets out the same as in play. Lucia's special strength index adds nothing.
+void syncRewards(int who, Skill skill, int from, int to) {
+    if (skill == Focus)
+        return;
+    const int steps = std::min(to, kTopRegular) - std::min(from, kTopRegular);
+    const int id = steps ? characterId(who) : -1;
+    if (id < 0)
+        return;
+    const int which = skill == Strength ? kAttrMaxHealth : kAttrMaxStamina;
+    const int old = attribute(id, which);
+    if (old < 1 || !sane(old))
+        return;
+    const int target = std::min(kAttrMax, std::max(1, old + steps * kRewardPerLevel));
+    setAttribute(who, id, which, target);
+    util::log("training: %s %s reward %d -> %d (%+d levels)", who ? "Lucia" : "Jason",
+              skill == Strength ? "max health" : "max stamina", old, target, steps);
 }
 bool replaceBytes(uintptr_t field, const void *before, const void *after, size_t size) {
 #if defined(_WIN32)
