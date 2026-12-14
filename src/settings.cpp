@@ -442,6 +442,7 @@ int buildMenu() {
             firstperson::off();
             player::reset();
             world::reset();
+            sandbox::reset();
             visuals::reset();
             npc::reset();
             vautodrive::reset();
@@ -501,6 +502,7 @@ int buildMenu() {
             firstperson::off();
             player::reset();
             world::reset();
+            sandbox::reset();
             visuals::reset();
             npc::reset();
             vautodrive::reset();

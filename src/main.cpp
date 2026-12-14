@@ -99,6 +99,7 @@ void buildMenus() {
     const int visualsM = visuals::buildMenu();
     const int creator = freecam::buildMenu();
     const int spoonerM = spooner::buildMenu();
+    const int sandboxM = sandbox::buildMenu();
     const int mission = world::buildMission();
     const int addonsM = addons::buildMenu();
     const int settingsM = settingsm::buildMenu();
@@ -131,6 +132,8 @@ void buildMenus() {
                   "info panel, hide from capture.")
             .link("Creator & Freecam", creator, "Ghost Observer, detached freecam, clean recording mode.")
             .link("Spooner", spoonerM, "Place objects, vehicles and peds from a free camera: select, drag, turn, edit exactly, attach "
+            .link("Sandbox", sandboxM, "Tornado, Black Hole, Vehicle Gun, Super Punch, Ground Slam, Telekinesis, Car & Ped "
+                  "Rain, Meteor Shower, Earthquake and more: 24 toys for the world around you. By Gamen0ut (pull request #174).")
             .link("Mission", mission, "Force a mission fail.");
         if (addons::known() > 0)
             m.link("Addons", addonsM, "Pages added by other plugins that use Kerosene's addon API.");

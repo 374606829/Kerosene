@@ -572,6 +572,10 @@ void forget();            // Settings > Forget Remembered Options
 int count();              // remembered options in settings.ini
 void tick(double now);
 }  // namespace remember
+// Sandbox (sandbox.cpp, #126): Shockwave, Force Field, Gravity Inverter, Vehicle Gun, Car / Ped Rain, Meteor Shower, Ejector
+// Seat, Tornado, Black Hole, Telekinesis, Fire Trail, Freeze / Gravity Gun, Chain Explosions, Zombie Mode, Super Punch, Dash,
+// Ignition Touch, Ragdoll Gun, Money Gun, Earthquake, Low-Gravity Cars, Ground Slam. UI fiber.
+namespace sandbox { int buildMenu(); void tick(double now); void reset(); void recoverAfterReload(); }
 namespace selftest  { void tick(double now); }
 namespace lab       { void tick(double now); }
 namespace anims     { int buildMenu(); }  // scenario animations (animations.cpp)
