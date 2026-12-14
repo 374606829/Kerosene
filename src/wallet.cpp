@@ -39,6 +39,7 @@ const char* text(Result r) {
         case Result::Refused: return "the game didn't take the payment";
         case Result::Unconfirmed: return "the game took the payment, but the balance didn't go up in time";
         case Result::AccountFull: return "the account is full for now (the game's limit for it grows with the story)";
+        case Result::WouldLower: return "BuckMe only goes up from here: the game takes money out of it when you spend or transfer it";
     }
     return "?";
 }
@@ -96,8 +97,13 @@ using PedEntityFn = uint64_t(__fastcall*)(const Ped* ref);
 using InventoryCashFn = int64_t(__fastcall*)(uint64_t inventory);
 using PayFn = void(__fastcall*)(uint64_t query, uint32_t* transaction, uint32_t item, int64_t amount, uint32_t reason, const uint8_t* flags);
 
-// ---- BuckMe: the same transaction with the bank's slots. kPayRva always fills the wallet's, so these are the steps it takes
-// itself (0x02EC47E0), with the bank's currency definition given to the slot search. Checked separately, like the block above.
+// ---- BuckMe: the same transaction with the bank's slots (0.12.0, issue #53). kPayRva always fills the wallet's, so these are
+// the steps it takes itself (0x02EC47E0), with the bank's currency definition given to the slot search, so the game books the
+// money as a deposit: it can be spent, withdrawn and moved to family savings. Writing the account's number instead (what Add
+// BuckMe did up to 0.11.1) only changes what the game shows: while that and the real balance differ, the game refuses every
+// bank transaction until a reload (Kerosene-VN's notes, 2026-12-09), and since the account limit rose with the story the
+// number didn't even show (#53). From realKarasu's pull request #98, with the call details of Storm's #125 (the new
+// transaction's fourth argument, a zeroed change buffer, the slot list checked). Checked separately, like the block above.
 constexpr uint64_t kNewTransactionRva = 0x02EC2410;  // tx* (query*, uint32 reason, uint8 flags)
 constexpr uint64_t kFindSlotsRva = 0x008F8C70;       // uint8 (query*, uint32 item, int64 amount, SlotList*, definition*, null): each slot and what fits in it
 constexpr uint64_t kMakeChangeRva = 0x02EBA520;      // void (out change, uint32 item, int64 amount, slot*, uint32 slot id, uint8, uint32 reason, const uint8 id[16], uint64, uint8)
@@ -667,14 +673,16 @@ Result creditBank(int64_t amount, int64_t* beforeOut, int64_t* afterOut) {
     if (!guardedBalance(kBankRva, &before)) return faulted("the balance getter");
     if (beforeOut) *beforeOut = before;
     if (afterOut) *afterOut = before;
-    const int paid = guardedBankPay(p, std::min(amount, kBuckMeCap), &fits);
-    util::log("wallet: BuckMe %lld: paying in %lld, the account takes %lld: %s", static_cast<long long>(before), static_cast<long long>(amount),
+    if (before >= kBuckMeCap) return Result::AtLimit;
+    const int64_t pay = std::min(amount, kBuckMeCap - before);  // never past Kerosene's own cap; the game's account limit applies too
+    const int paid = guardedBankPay(p, pay, &fits);
+    util::log("wallet: BuckMe %lld: paying in %lld, the account takes %lld: %s", static_cast<long long>(before), static_cast<long long>(pay),
               static_cast<long long>(fits), paid == 0 ? "taken" : paid == 1 ? "not ready" : paid == 2 ? "refused" : paid == 3 ? "fault" : "full");
     if (paid == 3) return faulted("the BuckMe payment");
     if (paid == 1) return Result::NotReady;
     if (paid == 2) return Result::Refused;
     if (paid == 4) return Result::AccountFull;
-    for (int i = 0; i < 15; ++i) {  // booked on the game's own time, as in credit()
+    for (int i = 0; i < 30; ++i) {  // booked on the game's own time, as in credit() (up to 3 s: the bank can be slower than the wallet)
         WAIT(100);
         int64_t v = 0;
         if (!guardedBalance(kBankRva, &v)) return faulted("the balance getter");
@@ -688,42 +696,23 @@ Result creditBank(int64_t amount, int64_t* beforeOut, int64_t* afterOut) {
     return Result::Unconfirmed;
 }
 
-namespace {
-// The first bank stack (BuckMe): writes `value` there by hand, and reports what it held.
-Result writeBuckMe(const Purse& p, int64_t value, int64_t* held) {
-    Scan scan{};
-    scan.lookup = reinterpret_cast<ItemLookupFn>(g_base + kItemLookupRva);
-    const int walked = guardedCollect(p.inventory, kBucketHash[int(Bucket::Bank)], &scan);
-    if (walked == 3) return faulted("the inventory walk");
-    if (walked != 0) return Result::NotReady;
-    if (scan.count == 0) return Result::NoCashItem;
-    uint64_t def = 0;
-    uint32_t type = 0;
-    const uint64_t at = scan.items[0] + kQtyOff;
-    if (!peek(scan.items[0] + kDefOff, &def, 8) || !peek(def + kDefHashOff, &type, 4) || type != kMoneyItem || !peek(at, held, 8) || *held < 1 || !writable(at, 8))
-        return Result::Invalid;
-    return guardedWrite64(at, value) ? Result::Ok : faulted("the balance write");
-}
-}  // namespace
-
-// BuckMe is emptied to $1 by hand, which brings it back under its limit, then the rest is paid in for real. Savings stay.
-Result setBank(int64_t value, int64_t* beforeOut, int64_t* afterOut) {
+// Set BuckMe (0.12.0): up to `target` by paying the difference in, the same deposit as Add BuckMe. Never down: the game
+// takes money out of the account only through a spend or a transfer, and writing the number by hand (#98's way down, to $1
+// before paying the rest in) is what makes the game refuse bank transactions until a reload. An account an older Kerosene
+// filled by hand is put right by loading the save again, so nothing here needs to repair it.
+Result topUpBank(int64_t target, int64_t* beforeOut, int64_t* afterOut) {
     Purse p;
-    Result r = storyPurse(&p);
+    const Result r = storyPurse(&p);
     if (r != Result::Ok) return r;
-    int64_t before = 0, held = 0, unused = 0;
+    int64_t before = 0;
     if (!guardedBalance(kBankRva, &before)) return faulted("the balance getter");
     if (beforeOut) *beforeOut = before;
     if (afterOut) *afterOut = before;
-    if (value < 2) return Result::Invalid;
-    if ((r = writeBuckMe(p, 1, &held)) != Result::Ok) return r;
-    r = creditBank(value - 1, nullptr, afterOut);
-    if (r != Result::Ok) {
-        const Result back = storyPurse(&p) == Result::Ok ? writeBuckMe(p, held, &unused) : Result::NoPlayer;
-        util::log("wallet: BuckMe not set (%s); put back to %lld: %s", text(r), static_cast<long long>(held), text(back));
-        if (afterOut) *afterOut = before;
-    }
-    return r;
+    if (target < 1) return Result::Invalid;
+    target = std::min(target, kBuckMeCap);
+    if (target == before) return Result::Ok;
+    if (target < before) return Result::WouldLower;
+    return creditBank(target - before, nullptr, afterOut);
 }
 
 #else  // the simulator, and builds that aren't MSVC: nothing to call
@@ -741,7 +730,7 @@ Result cashOf(const Ped&, int64_t*) { return Result::Unsupported; }
 Result credit(const Ped&, int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 bool bankCreditSupported(std::string* why) { return supported(why); }
 Result creditBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
-Result setBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
+Result topUpBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 #endif
 
 }  // namespace wallet

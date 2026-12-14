@@ -1,5 +1,5 @@
-// Kerosene - Sandbox (local test build): physics toys built on one core, scan the peds and vehicles around you and push
-// them, or make things around you. research/sandbox/IDEAS.md lists the ideas.
+// Kerosene - Sandbox (0.12.0, by Gamen0ut, pull request #174; asked for in issue #126): physics toys built on one core, scan the peds and vehicles around you and push
+// them, or make things around you. research/sandbox/NOTES.md has what each is built on.
 //   - Shockwave: one push away from you, now (a row: bind it under Settings > Key Bindings to have it on a key).
 //   - Force Field: the same push, several times a second, for anything that comes inside the radius.
 //   - Gravity Inverter: what's around you loses its gravity and floats up to a ceiling; off gives gravity back.
@@ -23,8 +23,8 @@
 //   - Earthquake: the camera jolts, vehicles around you hop and slide, peds fall.
 //   - Low-Gravity Cars: vehicles lose the game's gravity and get a share of it back as a push down every frame.
 //   - Ground Slam: in the air on foot, straight down fast, and what's around where you land is thrown away.
-//   Tornado and Black Hole are seen through the game's own particle effects (unnamed START natives, found in
-//   research/sandbox/PTFX.md), moved every frame; shapes drawn on screen are the other Look.
+//   Tornado and Black Hole are seen through the game's own particle effects (unnamed START natives, listed in
+//   research/sandbox/NOTES.md), moved every frame; shapes drawn on screen are the other Look.
 // Every push is APPLY_FORCE_TO_ENTITY with the arguments the Force Gun uses (weapons.cpp, checked in game): an impulse
 // scaled by the entity's mass, so the same number moves a ped and a truck alike. The SDK has no GET_ENTITY_VELOCITY:
 // the inverter tells "still on the ground" from the height it was taken at.
@@ -755,7 +755,7 @@ void dot(Vector3 w, float px, uint32_t rgba) {
 // The drawing moves 10 times a second, not every frame (npc.cpp: moved every frame it repainted the overlay each frame).
 double stepped(double now) { return std::floor(now * 10.0) / 10.0; }
 
-// ---- The game's particle effects (research/sandbox/PTFX.md) ----
+// ---- The game's particle effects (research/sandbox/NOTES.md (particle effects)) ----
 // The SDK has no START_PARTICLE_FX_*; these unnamed natives are them (checked in game, 2026-12-13). Names are joaat
 // hashes; every effect here is in the `core` asset, which the game keeps loaded. A looped effect started at a point
 // is moved with SET_PARTICLE_FX_LOOPED_OFFSETS (world position): moving it fast leaves a trail of its particles.
@@ -776,7 +776,7 @@ int start(uint32_t fx, Vector3 at, float scale) {
     if (h > 0) g_live.push_back(h);
     return h;
 }
-// On an entity, `off` from its centre (follows it). The torch flame burned on the player (PTFX.md, #3).
+// On an entity, `off` from its centre (follows it). The torch flame burned on the player (research/sandbox/NOTES.md).
 int onEntity(uint32_t fx, const Entity& e, Vector3 off, float scale) {
     if (!ready()) return 0;
     GRAPHICS::USE_PARTICLE_FX_ASSET(int(kCore));
@@ -1317,7 +1317,7 @@ void tkTick(double now) {
 // Fires where you were a moment ago (never under you), Spacing apart, as you run or drive. The SDK has no
 // REMOVE_SCRIPT_FIRE: the oldest is put out with STOP_FIRE_IN_RANGE at its spot when it's too old or too many.
 // A script fire starts small and takes a few seconds to grow (in game: the trail looked odd), so each also gets the
-// game's bonfire effect (research/sandbox/PTFX.md), full size at once, stopped with it.
+// game's bonfire effect (research/sandbox/NOTES.md (particle effects)), full size at once, stopped with it.
 bool g_fireTrail = false;
 float g_ftSpacing = 2.5f, g_ftLife = 8.f, g_ftSize = 0.6f;
 int g_ftMax = 30;
@@ -1713,7 +1713,7 @@ void dash() {
 // ---- Ignition Touch ----
 // Peds you touch catch fire: START_ENTITY_FIRE (lab efire, 2026-12-13: its three extra arguments change nothing; the
 // ped burns at about 20 health a second, on fire for as long as it lasts). Its own flames are hard to see, so each also
-// gets the torch flame on its body (PTFX.md) for a while. "Touch" is being within Touch Distance of you; in a vehicle,
+// gets the torch flame on its body (research/sandbox/NOTES.md) for a while. "Touch" is being within Touch Distance of you; in a vehicle,
 // the vehicle touching them (IS_ENTITY_TOUCHING_ENTITY), or close at speed. Fireproof You puts you out at once.
 bool g_ignite = false, g_igFireproof = true;
 float g_igRange = 1.5f, g_igFlame = 6.f;
@@ -2113,13 +2113,15 @@ void saveMade(double now) {
     std::vector<Entity> all = madeNow();
     if (all == g_saved && pfx::g_live == g_savedFx) return;
     util::Ini ini;
+    ini.seti("pid", int(GetCurrentProcessId()));  // 0.12.0: a handle only means this thing in this run of the game
     ini.seti("count", int(all.size()));
     ini.seti("fxcount", int(pfx::g_live.size()));
     for (size_t i = 0; i < pfx::g_live.size(); ++i) ini.seti(util::fmt("fx%d", int(i)), pfx::g_live[i]);
     g_savedFx = pfx::g_live;
     for (size_t i = 0; i < all.size(); ++i)
         ini.set(util::fmt("e%d", int(i)), util::fmt("%llx:%llx", (unsigned long long)all[i].a, (unsigned long long)all[i].b));
-    ini.save(util::dataDir() + kMadeFile, "# Kerosene Sandbox: what it made (deleted after a hot reload)\n");
+    // 0.12.0: off the game's frame (it changes every second while it rains), as the menu's own settings are written
+    ini.saveSoon(util::dataDir() + kMadeFile, "# Kerosene Sandbox: what it made (deleted after a hot reload)\n");
     g_saved.swap(all);
 }
 
@@ -2128,8 +2130,12 @@ void saveMade(double now) {
 void recoverAfterReload() {
     util::Ini ini;
     if (!ini.load(util::dataDir() + kMadeFile)) return;
-    const int n = ini.geti("count", 0);
-    const int nfx = ini.geti("fxcount", 0);  // the tornado's and black hole's effects keep running without it
+    if (ini.geti("count", 0) <= 0 && ini.geti("fxcount", 0) <= 0) return;  // nothing left last time: nothing to write
+    // 0.12.0: only after a hot reload in this same run of the game. A file left by a game that closed or crashed holds
+    // handles that mean nothing now, or something else (a story mission's car): it's cleared, nothing is deleted.
+    const bool sameRun = ini.geti("pid", 0) == int(GetCurrentProcessId());
+    const int n = sameRun ? ini.geti("count", 0) : 0;
+    const int nfx = sameRun ? ini.geti("fxcount", 0) : 0;  // the tornado's and black hole's effects keep running without it
     for (int i = 0; i < nfx; ++i) {
         const int h = ini.geti(util::fmt("fx%d", i), 0);
         if (h > 0) pfx::stopHandle(h);
@@ -2137,8 +2143,11 @@ void recoverAfterReload() {
     int gone = 0;
     const Vehicle mine = game::vehicle();
     for (int i = 0; i < n; ++i) {
-        unsigned long long a = 0, b = 0;
-        if (sscanf_s(ini.get(util::fmt("e%d", i)).c_str(), "%llx:%llx", &a, &b) != 2) continue;
+        const std::string v = ini.get(util::fmt("e%d", i));
+        const size_t colon = v.find(':');
+        if (colon == std::string::npos) continue;
+        const unsigned long long a = std::strtoull(v.c_str(), nullptr, 16), b = std::strtoull(v.c_str() + colon + 1, nullptr, 16);
+        if (!a && !b) continue;
         Entity e;
         e.a = a;
         e.b = b;
@@ -2147,8 +2156,9 @@ void recoverAfterReload() {
     }
     util::Ini empty;
     empty.seti("count", 0);
-    empty.save(util::dataDir() + kMadeFile, "# Kerosene Sandbox: what it made (deleted after a hot reload)\n");
-    if (n > 0) util::log("sandbox: after the reload, %d of the %d things it had made were deleted", gone, n);
+    empty.saveSoon(util::dataDir() + kMadeFile, "# Kerosene Sandbox: what it made (deleted after a hot reload)\n");
+    if (!sameRun) util::log("sandbox: what it made last time was in another run of the game; nothing deleted");
+    else if (n > 0) util::log("sandbox: after the reload, %d of the %d things it had made were deleted", gone, n);
 }
 
 void reset() {
@@ -2245,6 +2255,7 @@ void tick(double now) {
 
 int buildMenu() {
     const int id = ui::create("Sandbox", "sandbox");
+    ui::get(id).newIn = "0.12.0";  // NEW on the Sandbox link until it's opened
     const int waveM = ui::create("Shockwave", "sandbox_shockwave");
     const int fieldM = ui::create("Force Field", "sandbox_field");
     const int invM = ui::create("Gravity Inverter", "sandbox_inverter");
@@ -2275,34 +2286,34 @@ int buildMenu() {
         .action("Shockwave", "Throws every ped and vehicle around you away from you, now. Bind it to a key under Settings > "
                 "Key Bindings.", [] { shockwave(); })
         .link("Shockwave Settings", waveM, "Its radius, strength, what it throws, and a blast to see it.")
-        .toggle("Force Field", &g_field, "Anything that comes near you is pushed away, several times a second.")
+        .toggle("Force Field", &g_field, "Anything that comes near you is pushed away, several times a second.").noSave()
         .link("Force Field Settings", fieldM, "Its radius, strength and what it pushes.")
         .toggle("Gravity Inverter", &g_invert, "What's around you loses its gravity and floats up to the ceiling, where it "
-                "stays. Off: everything falls back down.", [] { if (!g_invert) dropAll(); })
+                "stays. Off: everything falls back down.", [] { if (!g_invert) dropAll(); }).noSave()
         .link("Gravity Inverter Settings", invM, "Its radius, ceiling, lift and what floats.")
         .toggle("Vehicle Gun", &g_vehGun, "Every shot you fire also fires a vehicle of the chosen class the way you aim.")
         .link("Vehicle Gun Settings", launchM, "Which vehicles, how fast, how many stay in the world, and a launch "
               "without a gun.")
-        .toggle("Car Rain", &g_carRain.on, "Vehicles fall from the sky around you.")
+        .toggle("Car Rain", &g_carRain.on, "Vehicles fall from the sky around you.").noSave()
         .link("Car Rain Settings", carRainM, "Which vehicles, how wide, how high, how often, how many stay.")
-        .toggle("Ped Rain", &g_pedRain.on, "People (or animals) fall from the sky around you.")
+        .toggle("Ped Rain", &g_pedRain.on, "People (or animals) fall from the sky around you.").noSave()
         .link("Ped Rain Settings", pedRainM, "Who falls, how wide, how high, how often, how many stay.")
-        .toggle("Meteor Shower", &g_meteor, "Explosions hit random spots around you, never inside the safe radius.")
+        .toggle("Meteor Shower", &g_meteor, "Explosions hit random spots around you, never inside the safe radius.").noSave()
         .link("Meteor Shower Settings", meteorM, "How wide, how often, how big, and the safe radius.")
         .action("Ejector Seat", "Out of your vehicle and straight up. Bind it to a key under Settings > Key Bindings.",
                 [] { eject(); })
         .link("Ejector Seat Settings", ejectM, "How high, a safe landing, and the vehicle blowing up.")
         .toggle("Tornado", &g_tornado, "A tornado forms 40 m ahead of you: what it reaches spins around it, rises and is "
-                "thrown out at the top.")
+                "thrown out at the top.").noSave()
         .link("Tornado Settings", tornadoM, "Its size, spin, how it moves, and putting it where you look.")
         .toggle("Black Hole", &g_hole, "A black hole opens where you look: everything around it is pulled in, and what "
-                "reaches the core is gone.")
+                "reaches the core is gone.").noSave()
         .link("Black Hole Settings", holeM, "Its reach, pull, swallowing, and the collapse.")
         .action("Telekinesis: Grab / Throw", "Grabs the ped, vehicle or prop you look at (it floats in front of you and "
                 "follows your aim); again: throws it the way you look. Bind it to a key under Settings > Key Bindings.",
                 [] { grabOrThrow(); })
         .link("Telekinesis Settings", tkM, "How far it's held, how hard it's thrown, how far you can grab.")
-        .toggle("Fire Trail", &g_fireTrail, "Fires start behind you as you run or drive.")
+        .toggle("Fire Trail", &g_fireTrail, "Fires start behind you as you run or drive.").noSave()
         .link("Fire Trail Settings", fireM, "How far apart, how long they burn, how many at once.")
         .toggle("Freeze Gun", &g_freezeGun, "What you shoot (a ped, vehicle or prop) stops where it is, in the air too. "
                 "Shoot it again to let it go.", [] { if (g_freezeGun) g_gravGun = false; })
@@ -2313,10 +2324,10 @@ int buildMenu() {
                 "far. Shots don't count.")
         .link("Super Punch Settings", punchM, "How far they fly, and a shockwave around each hit.")
         .toggle("Chain Explosions", &g_chain, "When a vehicle near you is wrecked, the ones next to it blow up too, and "
-                "theirs after them. Never your own vehicle.")
+                "theirs after them. Never your own vehicle.").noSave()
         .link("Chain Explosions Settings", chainM, "How close a vehicle must be to catch, and how quickly.")
         .toggle("Zombie Mode", &g_zombies, "Some of the peds around you turn and attack the others with their fists, and "
-                "you too if Includes You is on.", [] { if (!g_zombies) stopZombies(); })
+                "you too if Includes You is on.", [] { if (!g_zombies) stopZombies(); }).noSave()
         .link("Zombie Mode Settings", zombieM, "How many turn, how far, and whether they come for you.")
         .action("Dash", "A short jump forward: the way you look, or the way your vehicle faces (its speed kept). Stops "
                 "before walls. Bind it to a key under Settings > Key Bindings.", [] { dash(); })
@@ -2330,10 +2341,10 @@ int buildMenu() {
         .toggle("Money Gun", &g_moneyGun, "Every shot you fire drops cash where it lands, to pick up.")
         .link("Money Gun Settings", moneyM, "Which cash, how much a shot, how much stays.")
         .toggle("Earthquake", &g_quake, "The ground shakes around you: the camera jolts, vehicles hop and slide, people "
-                "stumble and fall.")
+                "stumble and fall.").noSave()
         .link("Earthquake Settings", quakeM, "How strong, how far, and your own vehicle.")
         .toggle("Low-Gravity Cars", &g_lowGrav, "Vehicles fall slowly, jump far and float over bumps. People don't.",
-                [] { if (!g_lowGrav) heavyAll(); })
+                [] { if (!g_lowGrav) heavyAll(); }).noSave()
         .link("Low-Gravity Cars Settings", lgM, "How much gravity is left, and which vehicles.")
         .action("Ground Slam", "In the air on foot: straight down, and everything around where you land is thrown away. "
                 "Bind it to a key under Settings > Key Bindings.", [] { slam(); })
@@ -2348,14 +2359,14 @@ int buildMenu() {
               "thrown.")
         .toggle("Blast Effect", &g_waveBlast, "A blast goes off under you with it, for the sound and the camera shake.");
     ui::get(fieldM)
-        .toggle("Force Field", &g_field, "Anything that comes near you is pushed away, several times a second.")
+        .toggle("Force Field", &g_field, "Anything that comes near you is pushed away, several times a second.").noSave()
         .real("Radius", &g_fieldRadius, 2.f, 30.f, 0.5f, "%.1f m", "How close things get before they're pushed.")
         .real("Strength", &g_fieldStrength, 2.f, 80.f, 1.f, "%.0f", "How hard each push is (ten a second).")
         .list("Affects", &g_fieldAffect, names(kAffectNames), "What it pushes. Your bodyguards and your vehicle are never "
               "pushed.");
     ui::get(invM)
         .toggle("Gravity Inverter", &g_invert, "What's around you loses its gravity and floats up to the ceiling.",
-                [] { if (!g_invert) dropAll(); })
+                [] { if (!g_invert) dropAll(); }).noSave()
         .real("Radius", &g_invRadius, 5.f, 80.f, 5.f, "%.0f m", "How far around you things start to float.")
         .real("Ceiling", &g_ceiling, 3.f, 80.f, 1.f, "%.0f m", "How high above where it was a thing floats.")
         .real("Lift", &g_lift, 2.f, 30.f, 1.f, "%.0f m/s", "How fast things rise.")
@@ -2386,20 +2397,20 @@ int buildMenu() {
         (void)what;
     };
     ui::Menu& cr = ui::get(carRainM);
-    cr.toggle("Car Rain", &g_carRain.on, "Vehicles fall from the sky around you.")
+    cr.toggle("Car Rain", &g_carRain.on, "Vehicles fall from the sky around you.").noSave()
         .list("Vehicle Class", &g_carRain.kind, names(kLaunchClasses), "A random vehicle of this class each drop (8 of them "
               "stay loaded while it rains).");
     rainRows(cr, g_carRain, "vehicles");
     cr.action("Remove Rained Vehicles", "Deletes every vehicle that fell (never the one you're in).",
               [] { clearRain(g_carRain); });
     ui::Menu& pr = ui::get(pedRainM);
-    pr.toggle("Ped Rain", &g_pedRain.on, "People (or animals) fall from the sky around you.")
+    pr.toggle("Ped Rain", &g_pedRain.on, "People (or animals) fall from the sky around you.").noSave()
         .list("Who Falls", &g_pedRain.kind, names(kPedRainKinds), "People: street peds, gangs, police and workers. "
               "Animals: every animal in the list, fish included.");
     rainRows(pr, g_pedRain, "peds");
     pr.action("Remove Rained Peds", "Deletes every ped that fell.", [] { clearRain(g_pedRain); });
     ui::get(meteorM)
-        .toggle("Meteor Shower", &g_meteor, "Explosions hit random spots around you, never inside the safe radius.")
+        .toggle("Meteor Shower", &g_meteor, "Explosions hit random spots around you, never inside the safe radius.").noSave()
         .real("Radius", &g_metRadius, 10.f, 200.f, 5.f, "%.0f m", "How far around you they hit.")
         .real("Safe Radius", &g_metSafe, 0.f, 50.f, 1.f, "%.0f m", "Nothing hits closer to you than this.")
         .real("Rate", &g_metRate, 0.2f, 10.f, 0.1f, "%.1f / s", "How many hit each second.")
@@ -2412,7 +2423,7 @@ int buildMenu() {
         .toggle("Safe Landing", &g_ejectSafe, "No damage from the launch until you've landed (20 s at most).")
         .toggle("Blow Up Vehicle", &g_ejectBlow, "The vehicle you left explodes once you're clear of it.");
     ui::get(tornadoM)
-        .toggle("Tornado", &g_tornado, "A tornado forms 40 m ahead of you (where the camera looks).")
+        .toggle("Tornado", &g_tornado, "A tornado forms 40 m ahead of you (where the camera looks).").noSave()
         .action("Put It Where I Look", "Moves the tornado to the spot you look at (starts one if it's off).",
                 [] { tornadoHere(); })
         .list("Movement", &g_tMove, names(kTornadoMoves), "Wanders Around You: heads for random spots within Wander "
@@ -2427,7 +2438,7 @@ int buildMenu() {
         .list("Look", &g_tLook, names(kLooks), "Game Effects: the game's own dust and smoke in the world. Screen "
               "Drawing: shapes drawn over the screen. Nothing: invisible.");
     ui::get(holeM)
-        .toggle("Black Hole", &g_hole, "A black hole opens where you look.")
+        .toggle("Black Hole", &g_hole, "A black hole opens where you look.").noSave()
         .action("Put It Where I Look", "Moves the black hole to the spot you look at (opens one if it's closed).",
                 [] { holeHere(); })
         .action("Collapse", "Closes it with a big blast: everything still around it is thrown outward.",
@@ -2450,7 +2461,7 @@ int buildMenu() {
         .real("Throw Speed", &g_tkThrow, 10.f, 200.f, 5.f, "%.0f m/s", "How fast it leaves when thrown.")
         .real("Grab Range", &g_tkRange, 10.f, 300.f, 10.f, "%.0f m", "How far away you can grab something.");
     ui::get(fireM)
-        .toggle("Fire Trail", &g_fireTrail, "Fires start behind you as you run or drive.")
+        .toggle("Fire Trail", &g_fireTrail, "Fires start behind you as you run or drive.").noSave()
         .real("Spacing", &g_ftSpacing, 1.f, 10.f, 0.5f, "%.1f m", "How far apart the fires are.")
         .real("Burn Time", &g_ftLife, 2.f, 60.f, 1.f, "%.0f s", "How long each fire burns before it's put out.")
         .real("Flame Size", &g_ftSize, 0.2f, 2.f, 0.1f, "%.1f", "How big the flames are from the start (the fire "
@@ -2489,14 +2500,14 @@ int buildMenu() {
         .action("Remove Dropped Cash", "Deletes all the cash the gun dropped that's still lying around.",
                 [] { clearCash(); });
     ui::get(quakeM)
-        .toggle("Earthquake", &g_quake, "The ground shakes around you.")
+        .toggle("Earthquake", &g_quake, "The ground shakes around you.").noSave()
         .real("Strength", &g_quakeStrength, 1.f, 10.f, 1.f, "%.0f", "How hard it shakes: the camera, how far vehicles "
               "hop, how often people fall.")
         .real("Radius", &g_quakeRadius, 10.f, 150.f, 10.f, "%.0f m", "How far around you vehicles and people shake.")
         .toggle("Shakes Your Vehicle", &g_quakeMine, "The vehicle you're in hops too.");
     ui::get(lgM)
         .toggle("Low-Gravity Cars", &g_lowGrav, "Vehicles fall slowly, jump far and float over bumps.",
-                [] { if (!g_lowGrav) heavyAll(); })
+                [] { if (!g_lowGrav) heavyAll(); }).noSave()
         .integer("Gravity", &g_lgShare, 0, 90, 5, "%d%%", "How much of the normal gravity they keep. 0: they float "
                  "off at the first bump. Less gravity: less grip too.")
         .list("Which Vehicles", &g_lgWhich, names(kLowGravWhich), "Your Vehicle: only the one you're in. All Around You: "
@@ -2509,13 +2520,13 @@ int buildMenu() {
         .real("Strength", &g_slamStrength, 5.f, 150.f, 5.f, "%.0f", "How hard they're thrown (the Shockwave's numbers).")
         .toggle("Blast", &g_slamBlast, "An explosion where you land too (it doesn't hurt you).");
     ui::get(chainM)
-        .toggle("Chain Explosions", &g_chain, "When a vehicle near you is wrecked, the ones next to it blow up too.")
+        .toggle("Chain Explosions", &g_chain, "When a vehicle near you is wrecked, the ones next to it blow up too.").noSave()
         .real("Chain Radius", &g_chainRadius, 2.f, 30.f, 1.f, "%.0f m", "How close a vehicle must be to a wreck to blow up.")
         .real("Delay", &g_chainDelay, 0.1f, 3.f, 0.1f, "%.1f s", "About how long before the next ones blow up (each a "
               "little different).");
     ui::get(zombieM)
         .toggle("Zombie Mode", &g_zombies, "Some of the peds around you turn and attack the others with their fists.",
-                [] { if (!g_zombies) stopZombies(); })
+                [] { if (!g_zombies) stopZombies(); }).noSave()
         .integer("Infected Share", &g_zShare, 10, 100, 10, "%d%%", "How many of the peds around you turn. The others are "
                  "who they go after. At 100% they only come for you (with Includes You).")
         .toggle("Includes You", &g_zYou, "They come for you too, when you're the closest.")

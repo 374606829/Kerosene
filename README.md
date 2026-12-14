@@ -1,4 +1,4 @@
-# Kerosene v0.11.1-alpha
+# Kerosene v0.12.0-alpha
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/eb4a60bf-39e7-4843-a749-6da4acd803c0" alt="Kerosene.gg" width="55%">
@@ -27,6 +27,85 @@ built on the **ViceHook** SDK. Offline only.
 | **larp** (CNF) and its forks: GIMZZY's build, **larp-amd**, **Nerr**, **MiniXS**, LarpCity, **bandaid**; also **Vodka** | `Kerosene-<version>-larp.zip` from [kerosene.gg/download](https://kerosene.gg/download/) |
 
 Not sure? Download either one and run `install.bat`: it finds your game and tells you if it's the wrong zip.
+
+## New in 0.12.0
+
+**Jason and Lucia train from the menu.** Player > Jason & Lucia > **Training Levels**: each lead's **Strength**,
+**Cardio** and **Focus** level (1 to 4, as the phone's Fitness app shows them; Lucia's strength goes to her special 5),
+the completed workouts toward the next strength or cardio level, the points of each, and a lock per skill that holds
+across sessions. **Health & Fitness** shows Max Health, Max Stamina, Muscle and Weight for either lead and your health
+right now; a strength or cardio level set here gives or takes the +10 max health or stamina the game's own workouts
+give. **Max Out Training** puts all three at level 4 in one press, and each lead's levels show beside their name. After
+a strength change, save and load that save again to see the new body. Game build 1.0.2.1. Asked for by EgoHeroic (#168);
+built on Daniel210191's #134;
+max health and stamina and the reward per level from codeApe-7's #160; the muscle and weight attributes and their
+setter from Syarx's #100. Also: the training search no longer runs in the background when nothing needs it.
+
+**Spooner.** Place objects, vehicles and peds from a free camera, in the spirit of Menyoo's Object Spooner: main menu
+> **Spooner**, or **Spooner Mode** on its own hotkey (F6; F12 under darner, Home under larp, End under Nerr, F9 under
+MiniXS, F1 under Vodka). Point and click to select a prop, a car or a ped, hold to drag it, the wheel to push it nearer
+or farther and (with Shift / Alt / Ctrl) to turn it; place on ground, freeze, level, copy and delete, exact position
+and rotation, and attach to vehicles so other vehicles hit them. Spawn from about 4,800 object names (not every object
+in the game: GTA VI's name lists are obfuscated), every vehicle and ped, or any name or key. Every key can be changed.
+**Tab** (pad: **Y**) opens the **object browser** right in the camera: Recent, Objects, Vehicles, Peds and what you've
+Placed, with search; pick one and it spawns at the crosshair while the browser stays open for the next. It works fully
+on a **controller** too: left stick fly, right stick look, triggers up and down, A select and drag, and hold LB or RB
+with the right stick to **rotate** what you've selected (turn, tip, roll). By [Kyuhl](https://github.com/Kyuhl) (#106),
+first released as his [Spooner addon](https://github.com/Kyuhl/spooner-kerosene).
+
+**No more walking on the spot** in Spooner Mode, the freecam, Ghost Observer and Noclip: the game no longer gets the
+controller's sticks and buttons (or the keyboard) while your character is frozen.
+
+**Sandbox.** A new page of 24 toys for the world around you: **Tornado**, **Black Hole**, **Vehicle Gun**, **Super
+Punch**, **Ground Slam**, **Telekinesis**, **Shockwave**, **Force Field**, **Gravity Inverter**, **Car Rain**, **Ped
+Rain**, **Meteor Shower**, **Earthquake**, **Low-Gravity Cars**, the **Freeze, Gravity, Ragdoll and Money Guns**,
+**Ejector Seat**, **Dash**, **Fire Trail**, **Ignition Touch**, **Chain Explosions** and **Zombie Mode**, each with its
+own settings. Your vehicle and bodyguards are never caught, a story mission's peds and cars are never deleted, and
+Turn Everything Off stops them all. By [Gamen0ut](https://github.com/Gamen0ut) (#174), asked for by
+[Randomx6hype](https://github.com/Randomx6hype) (#126).
+
+**Spawn by Hash.** Spawner > **Spawn by Hash** takes any hash or name, typed or pasted with **Ctrl+V** (`0x8AB4E6C3`, a
+16-digit model key, `banshee`), asks the game what it is and names it, then offers what that kind can do: spawn a
+**vehicle**, spawn or become a **ped** or animal, spawn an **object** (props, with the object create Kyuhl wrote for his
+Spooner, #106), **wear** a
+clothing piece or accessory (on you or the NPC Inspector's ped), **fit** a vehicle part, **give** a weapon or apply a
+vehicle preset. Names that match several things are listed, and **Recent** keeps your last 20. Also in the Wardrobe as
+Wear by Hash. Ctrl+V works in every text box (Gamen0ut's #121).
+
+**Every piece NPCs wear, in the Wardrobe.** Wardrobe > Clothing > **Extra Pieces** now has the 10,001 pieces only the
+game's NPCs wear, in their colours: police and SWAT armor, duty belts, tactical helmets, military and security uniforms
+and the animal costumes with their heads, in groups for **Tactical & Military Gear**, **Police & Security Gear**, **Novelty Masks** (the Senator Mask and
+the rest), **Costumes** and **Uniforms & Workwear**. **Masks stay on:** a mask or piece the game put on no longer
+disappears when you use the Wardrobe or Put Clothes Back, and saved outfits keep everything you wear, whoever put it
+on. **Peds in 27 categories**, with **Celebrities & Cameos** (Kodak Black, Sexyy Red) and 11 models that weren't listed.
+Asked for by TheAngryPenguin. NPC pieces load through the kit of a ped model that wears them (the first piece from a kit
+takes a moment), an animal costume goes on with its head, and a pick answers at once instead of waiting on a piece the
+game can't load.
+
+**Restore Character (Failsafe).** Player > Model Changer (and the Wardrobe) > **Restore Character (Failsafe)**. Kerosene
+keeps a restore point for Jason and Lucia by itself, at the start of a session and right before your first change, only
+from a whole look (never an invisible one), plus the first good point, which later sessions never replace. **Restore
+Jason / Lucia / Both** brings the character back from it, head and body included, when they're invisible and nothing
+else works; then save the game so the fix sticks. From #149 by drako3333, discussion #140 by j4n3dyn4m1t3 and #101 by
+tomycrosound. Also: Wear Their Look and the Wardrobe never keep a look without a head or body as the character's clean
+look, and the Wardrobe holds less memory and does less work over a long session.
+
+**Swap Character, and no more getting stuck as the other lead.** Player > Jason & Lucia > **Swap Character** swaps you
+to the other lead where you stand (Bring Other Protagonist only moves them to you). Wear Their Look's **Match Body**
+swaps you for a look made for the other body; that swap is now remembered, and **Revert to Yourself** or **Restore
+Original Character** swaps you back, even after a restart. Before, a save made after it loaded you as the other lead
+with no way back. From the reports of players stuck as Lucia on the Kerosene Discord.
+
+**BuckMe money you can spend.** Player > Cash & Bank > **Add BuckMe** now pays into your BuckMe account the way the game
+books a deposit, so the money works for purchases, the ATM and family savings transfers (before, it only changed the number
+shown, and since the account limit rose with the story it didn't even show: #53). **Set BuckMe** is back, raising the
+balance to the amount, and **Lock BuckMe** pays back what you spend the same way. The account's own limit, which grows with
+the story, applies. From realKarasu's #98 and Størm's #125.
+
+**Reset Kerosene.** Settings > **Reset Kerosene**: **Reset Settings to Defaults** (every option, hotkey, Key Binding and
+the menu's look back to how Kerosene comes; your old settings are moved to `Kerosene\backup` and Kerosene reloads),
+**Reset Characters to Original** (Jason and Lucia back as they were before Kerosene, from their first good restore point)
+or **Reset Everything**. Saved outfits, NPCs, vehicles and places stay. Asked for in #101 by tomycrosound.
 
 ## New in 0.11.1
 
@@ -140,22 +219,36 @@ folder. Linux: a user runs it on larp under Wine/Proton (install into larp's fol
 ## Features
 
 - **Player:** God Mode, health regeneration, armour, No Ragdoll, Run Speed up to 5x, Super Jump, Unlimited Focus,
-  invisibility, wanted level (6 stars, lock), Heat, Criminal Profile and Relationship, Noclip, First Person, cash and
-  BuckMe (with locks)
-- **Model Changer:** become any of 2,535 peds (310 animals, with controls to attack, jump, call and fly), Wear Their
-  Look, Play as / Copy Nearest NPC, Saved NPCs, Saved Character Looks
-- **Wardrobe:** the game's whole 6,311-piece catalog for Jason, Lucia and any ped, outfits 1:1, Character Looks, Take
+  invisibility, wanted level (6 stars, lock), Heat, Criminal Profile, Training Levels and Relationship, Swap Character,
+  Noclip, First Person, cash and BuckMe (with locks)
+- **Model Changer:** become any of 2,540 peds in 27 categories (304 animals, with controls to attack, jump, call and fly), Wear Their
+  Look, Play as / Copy Nearest NPC, Saved NPCs, Saved Character Looks, Restore Character (Failsafe)
+- **Wardrobe:** the game's whole 6,311-piece catalog for Jason, Lucia and any ped, plus 10,001 NPC pieces (police,
+  SWAT and military gear, novelty masks, animal costumes), outfits 1:1 that keep everything worn, Character Looks, Take
   Off Everything, Body Shape (EXP)
 - **Weapons:** every weapon by name, infinite ammo, explosive / incendiary rounds, one-hit kills, Loadouts
 - **Vehicles:** all 327 models by their real names, every version and preset (police, taxi, lifeguard, special kits),
   a Mod Shop with every slot and part, Wheels & Tires, Saved Vehicles (1:1, up to 200), Brake Power, repair and
   performance, custom paint, nitrous, Police Siren, Auto Drive, Grip, Vehicle Jump, fuel and keys, no trackers
-- **Spawner:** vehicles, peds and bodyguards that follow you and fight for you
+- **Spawner:** vehicles, peds and bodyguards that follow you and fight for you; Spawn by Hash: any vehicle, ped, object,
+  clothing piece, vehicle part, weapon or preset by its hash or name (Ctrl+V pastes)
 - **Teleport:** waypoint, undo, saved spots, 1,414 named places, coordinates; always lands on the ground
 - **World:** time and every weather type, Clear Area, Reveal Map, traffic and ped density, riots, gravity
 - **Director tools:** freecam, Ghost Observer, Clean Recording Mode, slow motion, speedometer, ESP and minimap blips,
   1,424 animations, NPC Inspector
-- **Menu:** Remember Options, Key Bindings, hotkeys on keyboard or pad, 8 languages, custom themes, addons
+- **Spooner:** place, drag, rotate, freeze and attach objects, vehicles and peds from a free camera (Spooner Mode has
+  its own hotkey), an object browser in the camera with search, about 4,800 object names plus every vehicle and ped;
+  every key can be changed, and it all works on a controller
+- **Sandbox:** 24 toys: Tornado, Black Hole, Vehicle Gun, Super Punch, Ground Slam, Telekinesis, Shockwave, Force Field,
+  Gravity Inverter, Car / Ped Rain, Meteor Shower, Earthquake, Low-Gravity Cars, Freeze / Gravity / Ragdoll / Money
+  Guns, Ejector Seat, Dash, Fire Trail, Ignition Touch, Chain Explosions, Zombie Mode
+- **Training Levels (game 1.0.2.1):** Player > Jason & Lucia > Training Levels. Each character's strength, cardio
+  and focus level and points, the completed workouts within a strength or cardio level, Max Out Training, and a lock
+  per skill that keeps its values between sessions. Health & Fitness: max health and stamina (+10 per level, as the
+  game's workouts give), muscle, weight and your health now. After a strength change, save and load that save again
+  to update the visible body.
+- **Menu:** Remember Options, Key Bindings, hotkeys on keyboard or pad, 8 languages, custom themes, addons, Reset
+  Kerosene (settings and characters back to how they were)
 
 Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -180,6 +273,8 @@ anything not translated yet shows in English. To translate: [docs/TRANSLATING.md
 | Ghost Observer / Noclip / First Person / Clean recording | F9 / F11 / F5 / F8 under VIctory* | two buttons you pick* |
 | Any row of the menu (Key Bindings) | a key or combination you pick | two buttons you pick |
 | Noclip, freecam | WASD, Space/E up, Ctrl/Q down, Shift fast, Alt slow | sticks, triggers |
+| Spooner Mode on / off | F6 (F12 under darner, Home under larp, End under Nerr, F9 under MiniXS, F1 under Vodka)* | two buttons you pick* |
+| In Spooner Mode | WASD, Space/E up, Q down, mouse look; left click select (hold to drag), right click deselect, wheel nearer / farther, Shift / Alt / Ctrl + wheel turn; G ground, F freeze, R level, C copy, V spawn again, T attach, Delete, Tab object browser. Change them on Spooner > Controls | left stick fly, right stick look, LT / RT down / up, A select (hold to drag), B deselect, LB / RB turn (hold + right stick: rotate freely), d-pad up / down nearer / farther, X ground, Start freeze, R3 level, d-pad left copy, d-pad right attach, View twice delete, Y object browser, L3 fast |
 
 \* Change them in **Settings > Hotkeys** (press a row, then the key, or hold one pad button and press another; Esc
 gives it no key). The automatic keys avoid each emulator's own; the full list is in
@@ -202,8 +297,10 @@ only. The full list, with reasons: [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 ## Building from source
 
 Install Visual Studio 2022+ (or the Build Tools) with **Desktop development with C++** and double-click `build.bat`: it
-writes `build\Kerosene.asi`. `release.bat` also makes the two zips and their SHA-256 list in `dist\`. Details, the code
-layout and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
+writes `build\Kerosene.asi`. `release.bat` also makes the two zips and their SHA-256 list in `dist\`. `build.bat lab`
+(or `build_lab.cmd`) builds in the developer lab (`lab.run` commands); release builds never have it. Every build carries
+its version info (Properties > Details), made from `src/version.h`. Details, the code layout and the research notes:
+[docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Credits
 
@@ -215,29 +312,40 @@ layout and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 - Code and pull requests: [xuanwoa](https://github.com/xuanwoa) (#15, the translation system and Chinese),
   [wangziyi12939](https://github.com/wangziyi12939) (#15, CJK wrapping), [NaVAWU](https://github.com/NaVAWU) (#30, addons),
   [woxa99](https://github.com/woxa99) (#20, Vodka, Play as Nearest NPC, Saved Character Looks, Add Cash from $0),
-  [Gamen0ut](https://github.com/Gamen0ut) (#54-#59, #62, #67, #70-#72, #109: fuel and keys, Criminal Profile, Focus,
+  [Gamen0ut](https://github.com/Gamen0ut) (#54-#59, #62, #67, #70-#72, #109, #121: fuel and keys, Criminal Profile, Focus,
   Relationship, Wanted Level, locks, Remember Options, Heat, Super Jump, Police Siren, Grip, Vehicle Jump, Key Bindings;
-  #114: Heat during a chase; #133: the game's part lists behind the Mod Shop),
+  #114: Heat during a chase; #133: the game's part lists behind the Mod Shop; #121: Ctrl+V pastes; #174: the Sandbox),
+  [Daniel210191](https://github.com/Daniel210191) (#134, Training Levels),
+  [realKarasu](https://github.com/realKarasu) (#98, BuckMe paid in through the game's own transaction) and
+  [AC-Storm-YT](https://github.com/AC-Storm-YT) (#125, the same transaction's call details; reported in #53 by
+  [fulltunn101](https://github.com/fulltunn101), with Dantasstic's report and Nihtmaere's Kerosene-VN notes),
+  [codeApe-7](https://github.com/codeApe-7) (#160, max health and stamina and the reward per training level),
   [fraustiz](https://github.com/fraustiz) (#128, Full Upgrade and the part lists' method),
   [SixEyedVixen](https://github.com/SixEyedVixen) (#68, health regeneration and armour),
   [nathanielpj90-ctrl](https://github.com/nathanielpj90-ctrl) (#116, #117: the Wear Their Look stutter's diagnosis and first fix,
   and the nail job that kept Restore from finishing), [GoodSmarts](https://github.com/GoodSmarts) (#124, no guard after a
-  look of your own model), [Syarx](https://github.com/Syarx) (#66, fewer system calls per wardrobe read),
+  look of your own model), [Syarx](https://github.com/Syarx) (#66, fewer system calls per wardrobe read; #100, the muscle
+  and weight attributes and their setter behind Training Levels),
   [DeVerino-DVR](https://github.com/DeVerino-DVR) (#47: why the menu blacked out the game, and the fix),
   [akarakalp](https://github.com/akarakalp) (#94, #92, #51, #111, #112: Auto Drive, hotkeys, Turkish, Density None,
   deleting a vehicle), [urattems](https://github.com/urattems)
   (#80, French), Guilherme (#73, Brazilian Portuguese), [lixiangwuxian](https://github.com/lixiangwuxian) (#35,
-  Criminal Profile), [Kyuhl](https://github.com/Kyuhl) (#48, Reveal Map), [Marek-Codex](https://github.com/Marek-Codex)
+  Criminal Profile), [Kyuhl](https://github.com/Kyuhl) (#48, Reveal Map; #106, the Spooner and the object create behind it and Spawn by Hash), [Marek-Codex](https://github.com/Marek-Codex)
   (#49, #23: larp keys, Vehicle Mods), [lemonteaau](https://github.com/lemonteaau) (#16, No Ragdoll),
   [dschmidt10](https://github.com/dschmidt10) (#26, Character Looks), [nvianin](https://github.com/nvianin) (#1, wardrobe
   for any ped), [arcalone](https://github.com/arcalone) (#13, Take Off Everything).
-- Reports and ideas: [BrianFinch-1](https://github.com/BrianFinch-1) (#75), [Shametal](https://github.com/Shametal) (#25),
+- Reports and ideas: [EgoHeroic](https://github.com/EgoHeroic) (#168, strength, stamina and focus levels),
+  [Randomx6hype](https://github.com/Randomx6hype) (#126, the Sandbox's toys),
+  [BrianFinch-1](https://github.com/BrianFinch-1) (#75), [Shametal](https://github.com/Shametal) (#25),
   [IAmZT90](https://github.com/IAmZT90) (#76), [xiaomingwa](https://github.com/xiaomingwa) (#89),
   [kleokaye-del](https://github.com/kleokaye-del) (#40), [0x4D6174](https://github.com/0x4D6174) and
   [joe85](https://github.com/joe85) (#41), [gtxyy](https://github.com/gtxyy) (#77, #78), [ryleymcc](https://github.com/ryleymcc)
   (#52), [lol9h](https://github.com/lol9h) (#47), [SgtBlade](https://github.com/SgtBlade) and
   [BlueRigby](https://github.com/BlueRigby) (#61), [PizzaTimeLOL](https://github.com/PizzaTimeLOL) (#135),
-  [fentmonster](https://github.com/fentmonster) (#108), TreehunterAPP (Discord), a
+  [fentmonster](https://github.com/fentmonster) (#108), TreehunterAPP (Discord), TheAngryPenguin (the NPC gear, masks and
+  costumes in the Wardrobe, and masks lost from outfits), [drako3333](https://github.com/drako3333) (#149) and
+  [j4n3dyn4m1t3](https://github.com/j4n3dyn4m1t3) (discussion #140): invisible Jason and Lucia after Wear Their Look,
+  [tomycrosound](https://github.com/tomycrosound) (#101, Reset Kerosene), a
   Fluxer community user (the Reload Plugins key), [Eisbrecher17](https://github.com/Eisbrecher17),
   [olegend965](https://github.com/olegend965) and [BryanHf2](https://github.com/BryanHf2) (#119),
   [Gage97022751](https://github.com/Gage97022751) (#123), [kellne](https://github.com/kellne) (#86, vehicle tuning and
@@ -246,7 +354,8 @@ layout and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
   (GPL-3.0-or-later, used with permission; KLVS and Z-ROX's research) for Body Shape; SixNG by holdmysocks (body-control
   names); the [Protagonist Swap Mod](https://github.com/Sweet-Victory/protagonist-swap-mod) by Sweet-Victory; VISE by
   letilav0 and [KillianG/gta6-mod-sdk](https://github.com/KillianG/gta6-mod-sdk) (MIT); [VIper](https://github.com/viper-community/viper);
-  [DurtyFree's GTA VI data dumps](https://github.com/DurtyFree/gta-vi-data-dumps) (also the check that all 327 vehicles are listed);
+  [DurtyFree's GTA VI data dumps](https://github.com/DurtyFree/gta-vi-data-dumps) (also the check that all 327 vehicles are listed,
+  and the ped categories);
   menyoo-dx12 (MIT, the part lists' method, via #128); worldsmith by worldsmithh;
   [first-person-native](https://github.com/ChuangHoward902/first-person-native) (MIT); [openrage](https://github.com/ragetools/openrage)
   (MIT); [oakboat/gta6master](https://github.com/oakboat/gta6master) (MIT); and the emulators' own sources (LarpCity,
