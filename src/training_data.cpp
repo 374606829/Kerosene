@@ -134,7 +134,19 @@ void syncStat(int who, Skill skill, int level) {
     if (STATS::STAT_ID_IS_VALID(key) && STATS::STAT_ID_GET_INT(key, reinterpret_cast<Any>(&old)) && int(old) != level)
         STATS::STAT_ID_SET_INT(key, level);
 }
+constexpr uint64_t kCharId = 0x0cde8acb5d22736dull, kAttrGet = 0x5bea2e0b99571f5aull, kAttrSet = 0xc9441974e6fa0bd7ull;
 constexpr int kAttrWeight = 14, kAttrMuscle = 29, kAttrMaxHealth = 30, kAttrMaxStamina = 31;
+// Writes a character attribute and, for the lead you're playing, the same rank on the live ped (the ped reads its
+// character's ranks only when it is built).
+void setAttribute(int who, int id, int which, int rank) {
+    if (attribute(id, which) != rank)
+        vh::invoke<void>(kAttrSet, id, which, rank);
+    if (playing(who)) {
+        const auto ped = PLAYER::PLAYER_PED_ID();
+        if (ped.valid() && ATTRIBUTE::GET_ATTRIBUTE_RANK(ped, which) != rank)
+            ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK(ped, which, rank);
+    }
+}
 void syncAppearance(int who, int level) {
     constexpr int muscleLook[] = {40, 60, 80, 90, 100};
     constexpr uint64_t charId = 0x0cde8acb5d22736dull, get = 0x5bea2e0b99571f5aull, set = 0xc9441974e6fa0bd7ull;
