@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/e334a487-a930-4397-b0fb-c323354dacf3" alt="Kerosene menu: main menu, Player, Vehicle Mods, Vehicle Spawner and Menu Settings" width="100%">
+  <img src="https://github.com/user-attachments/assets/4e467427-6c80-4aa6-a0ea-96f444bb047e" alt="Kerosene menu: main menu, Player, Vehicle Mods, Vehicle Spawner and Menu Settings" width="100%">
 </p>
 
 
