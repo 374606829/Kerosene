@@ -124,6 +124,12 @@ extern const int kWeaponSetCount;
 // ============================================================================================
 //  feature modules: each builds its menu and runs per-frame work
 // ============================================================================================
+// Story-mode training levels, per-character locks, and menu. Runs on the UI fiber.
+namespace trainingMenu {
+int buildMenu();
+void tick(double now);
+void reset();
+}
 // Criminal Profile (criminal.cpp, 0.10.1, lixiangwuxian #35 and Gamen0ut #55): Jason's and Lucia's profile and score, with
 // a lock. UI fiber (criminal::tick from the main loop).
 namespace criminal {

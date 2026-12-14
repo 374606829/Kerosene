@@ -772,6 +772,7 @@ void applyOffs(const State& b) {
 }
 
 void reset() {
+    trainingMenu::reset();
     State before = S;
     S = State{};
     applyOffs(before);
@@ -903,9 +904,11 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
     // ---- First Person ----
     firstperson::rows(ui::get(firstPersonM));
     // ---- Jason & Lucia ----
+    const int trainingM = trainingMenu::buildMenu();
     ui::get(storyM)
         .link("Criminal Profile", criminalM, "Jason's and Lucia's criminal profile, from Professional to Irredeemable: set it, "
               "fine-tune its score, or lock it.")
+        .link("Training Levels", trainingM, "Adjust strength, cardio, focus and progress for each character.")
         .link("Relationship", relationM, "Jason and Lucia's relationship, from 0 to 100: see it, set it past what the story "
               "allows, or lock it.")
         .val([] {

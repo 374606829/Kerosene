@@ -5,9 +5,18 @@ set -e
 cd "$(dirname "$0")"
 VICEHOOK=${VICEHOOK:-../../../vicehook}
 python3 gen_native_db.py "$VICEHOOK/data/natives-1794606036.json"
-g++ -std=c++17 -O1 -w -Ishim -I"$VICEHOOK/sdk/inc" -I../../src sim.cpp addons_test.cpp bodyshape_test.cpp dump_test.cpp ../../src/*.cpp -o sim
+g++ -std=c++17 -O1 -w -Ishim -I"$VICEHOOK/sdk/inc" -I../../src sim.cpp training_test.cpp addons_test.cpp bodyshape_test.cpp dump_test.cpp ../../src/*.cpp -o sim
 rm -rf run && mkdir -p run/mods/Kerosene && cp -r ../../data/* run/mods/Kerosene/
 KEROSENE_SIM_ROOT="$PWD/run/" ./sim
+# Two sessions in a fresh trainer folder, including saved per-character lock targets.
+(
+training_run=$(mktemp -d)
+trap 'rm -rf -- "$training_run"' 0
+mkdir -p "$training_run/mods/Kerosene"
+cp -r ../../data/. "$training_run/mods/Kerosene/"
+KEROSENE_SIM_ROOT="$training_run/" KEROSENE_SIM_TRAINING=1 ./sim
+KEROSENE_SIM_ROOT="$training_run/" KEROSENE_SIM_LAYER=minixs KEROSENE_SIM_TRAINING=2 ./sim
+)
 # Remember Options (0.10.3): three sessions on one Kerosene folder.
 rm -rf run_remember && mkdir -p run_remember/mods/Kerosene && cp -r ../../data/* run_remember/mods/Kerosene/
 KEROSENE_SIM_ROOT="$PWD/run_remember/" KEROSENE_SIM_REMEMBER=1 ./sim

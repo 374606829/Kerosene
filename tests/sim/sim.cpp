@@ -2312,8 +2312,20 @@ static int dumpRun() {
     return 0;
 }
 
+void trainingTest(int phase, void (*frames)(int));
+
 int main() {
     for (auto& n : kNDB) g_ndb[n.id] = &n;
+    if (const char* phase = getenv("KEROSENE_SIM_TRAINING")) {
+        Ent player;
+        player.model = PLAYER_KEY;
+        W[PLAYER] = player;
+        g_pedOk.insert(PLAYER_KEY);
+        DllMain((HMODULE)0x5000, DLL_PROCESS_ATTACH, nullptr);
+        frames(60);
+        trainingTest(atoi(phase), frames);
+        return 0;
+    }
     if (getenv("KEROSENE_SIM_DUMP")) return dumpRun();
     if (const char* pk = getenv("KEROSENE_SIM_PADKEYS")) return padKeysRun(atoi(pk));
     if (const char* kb = getenv("KEROSENE_SIM_KEYBINDS")) return keybindsRun(atoi(kb));

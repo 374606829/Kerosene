@@ -1,0 +1,22 @@
+#pragma once
+#include <cstdint>
+
+namespace training {
+enum Skill { Strength, Cardio, Focus };
+struct Value {
+    int level = 0; // The game counts from zero.
+    int points = 0;
+    int sessions = 0;
+    bool operator==(const Value &v) const { return level == v.level && points == v.points && sessions == v.sessions; }
+};
+constexpr uint32_t characters[] = {0x072b3ff4u, 0xd058819fu}; // Jason, Lucia
+inline int highest(int who, Skill skill) { return who == 1 && skill == Strength ? 4 : 3; }
+inline bool allowed(int who, Skill skill, Value v) {
+    return v.level >= 0 && v.level <= highest(who, skill) && v.points >= 0 && v.sessions >= 0 &&
+           v.sessions <= (skill == Focus ? 0 : 3);
+}
+unsigned ready(double now, unsigned wanted);
+bool read(int who, Skill skill, Value &result);
+bool write(int who, Skill skill, Value desired);
+void forgetLocation();
+} // namespace training
