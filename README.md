@@ -30,128 +30,23 @@ Not sure? Download either one and run `install.bat`: it finds your game and tell
 
 ## New in 0.12.0
 
-**Jason and Lucia train from the menu.** Player > Jason & Lucia > **Training Levels**: each lead's **Strength**,
-**Cardio** and **Focus** level (1 to 4, as the phone's Fitness app shows them; Lucia's strength goes to her special 5),
-the completed workouts toward the next strength or cardio level, the points of each, and a lock per skill that holds
-across sessions. **Health & Fitness** shows Max Health, Max Stamina, Muscle and Weight for either lead and your health
-right now; a strength or cardio level set here gives or takes the +10 max health or stamina the game's own workouts
-give. **Max Out Training** puts all three at level 4 in one press, and each lead's levels show beside their name. After
-a strength change, save and load that save again to see the new body. Game build 1.0.2.1. Asked for by EgoHeroic (#168);
-built on Daniel210191's #134;
-max health and stamina and the reward per level from codeApe-7's #160; the muscle and weight attributes and their
-setter from Syarx's #100. Also: the training search no longer runs in the background when nothing needs it.
-
-**Spooner.** Place objects, vehicles and peds from a free camera, in the spirit of Menyoo's Object Spooner: main menu
-> **Spooner**, or **Spooner Mode** on its own hotkey (F6; F12 under darner, Home under larp, End under Nerr, F9 under
-MiniXS, F1 under Vodka). Point and click to select a prop, a car or a ped, hold to drag it, the wheel to push it nearer
-or farther and (with Shift / Alt / Ctrl) to turn it; place on ground, freeze, level, copy and delete, exact position
-and rotation, and attach to vehicles so other vehicles hit them. Spawn from about 4,800 object names (not every object
-in the game: GTA VI's name lists are obfuscated), every vehicle and ped, or any name or key. Every key can be changed.
-**Tab** (pad: **Y**) opens the **object browser** right in the camera: Recent, Objects, Vehicles, Peds and what you've
-Placed, with search; pick one and it spawns at the crosshair while the browser stays open for the next. It works fully
-on a **controller** too: left stick fly, right stick look, triggers up and down, A select and drag, and hold LB or RB
-with the right stick to **rotate** what you've selected (turn, tip, roll). By [Kyuhl](https://github.com/Kyuhl) (#106),
-first released as his [Spooner addon](https://github.com/Kyuhl/spooner-kerosene).
-
-**No more walking on the spot** in Spooner Mode, the freecam, Ghost Observer and Noclip: the game no longer gets the
-controller's sticks and buttons (or the keyboard) while your character is frozen.
-
-**Sandbox.** A new page of 24 toys for the world around you: **Tornado**, **Black Hole**, **Vehicle Gun**, **Super
-Punch**, **Ground Slam**, **Telekinesis**, **Shockwave**, **Force Field**, **Gravity Inverter**, **Car Rain**, **Ped
-Rain**, **Meteor Shower**, **Earthquake**, **Low-Gravity Cars**, the **Freeze, Gravity, Ragdoll and Money Guns**,
-**Ejector Seat**, **Dash**, **Fire Trail**, **Ignition Touch**, **Chain Explosions** and **Zombie Mode**, each with its
-own settings. Your vehicle and bodyguards are never caught, a story mission's peds and cars are never deleted, and
-Turn Everything Off stops them all. By [Gamen0ut](https://github.com/Gamen0ut) (#174), asked for by
-[Randomx6hype](https://github.com/Randomx6hype) (#126).
-
-**Spawn by Hash.** Spawner > **Spawn by Hash** takes any hash or name, typed or pasted with **Ctrl+V** (`0x8AB4E6C3`, a
-16-digit model key, `banshee`), asks the game what it is and names it, then offers what that kind can do: spawn a
-**vehicle**, spawn or become a **ped** or animal, spawn an **object** (props, with the object create Kyuhl wrote for his
-Spooner, #106), **wear** a
-clothing piece or accessory (on you or the NPC Inspector's ped), **fit** a vehicle part, **give** a weapon or apply a
-vehicle preset. Names that match several things are listed, and **Recent** keeps your last 20. Also in the Wardrobe as
-Wear by Hash. Ctrl+V works in every text box (Gamen0ut's #121).
-
-**Every piece NPCs wear, in the Wardrobe.** Wardrobe > Clothing > **Extra Pieces** now has the 10,001 pieces only the
-game's NPCs wear, in their colours: police and SWAT armor, duty belts, tactical helmets, military and security uniforms
-and the animal costumes with their heads, in groups for **Tactical & Military Gear**, **Police & Security Gear**, **Novelty Masks** (the Senator Mask and
-the rest), **Costumes** and **Uniforms & Workwear**. **Masks stay on:** a mask or piece the game put on no longer
-disappears when you use the Wardrobe or Put Clothes Back, and saved outfits keep everything you wear, whoever put it
-on. **Peds in 27 categories**, with **Celebrities & Cameos** (Kodak Black, Sexyy Red) and 11 models that weren't listed.
-Asked for by TheAngryPenguin. NPC pieces load through the kit of a ped model that wears them (the first piece from a kit
-takes a moment), an animal costume goes on with its head, and a pick answers at once instead of waiting on a piece the
-game can't load.
-
-**Restore Character (Failsafe).** Player > Model Changer (and the Wardrobe) > **Restore Character (Failsafe)**. Kerosene
-keeps a restore point for Jason and Lucia by itself, at the start of a session and right before your first change, only
-from a whole look (never an invisible one), plus the first good point, which later sessions never replace. **Restore
-Jason / Lucia / Both** brings the character back from it, head and body included, when they're invisible and nothing
-else works; then save the game so the fix sticks. From #149 by drako3333, discussion #140 by j4n3dyn4m1t3 and #101 by
-tomycrosound. Also: Wear Their Look and the Wardrobe never keep a look without a head or body as the character's clean
-look, and the Wardrobe holds less memory and does less work over a long session.
-
-**Swap Character, and no more getting stuck as the other lead.** Player > Jason & Lucia > **Swap Character** swaps you
-to the other lead where you stand (Bring Other Protagonist only moves them to you). Wear Their Look's **Match Body**
-swaps you for a look made for the other body; that swap is now remembered, and **Revert to Yourself** or **Restore
-Original Character** swaps you back, even after a restart. Before, a save made after it loaded you as the other lead
-with no way back. From the reports of players stuck as Lucia on the Kerosene Discord.
-
-**BuckMe money you can spend.** Player > Cash & Bank > **Add BuckMe** now pays into your BuckMe account the way the game
-books a deposit, so the money works for purchases, the ATM and family savings transfers (before, it only changed the number
-shown, and since the account limit rose with the story it didn't even show: #53). **Set BuckMe** is back, raising the
-balance to the amount, and **Lock BuckMe** pays back what you spend the same way. The account's own limit, which grows with
-the story, applies. From realKarasu's #98 and Størm's #125.
-
-**Reset Kerosene.** Settings > **Reset Kerosene**: **Reset Settings to Defaults** (every option, hotkey, Key Binding and
-the menu's look back to how Kerosene comes; your old settings are moved to `Kerosene\backup` and Kerosene reloads),
-**Reset Characters to Original** (Jason and Lucia back as they were before Kerosene, from their first good restore point)
-or **Reset Everything**. Saved outfits, NPCs, vehicles and places stay. Asked for in #101 by tomycrosound.
-
-## New in 0.11.1
-
-**The Vehicle section overhauled.** A **Mod Shop** with every slot of the car you're in and every part the game lists
-for it, by the game's own names: Full Upgrade (performance only), Random Look, Back to Stock, and the parts no shop
-sells for it (its police and service versions' parts, or any part in the game for that slot). **Wheels & Tires**: rims,
-81 tire sets, wheel and rim size in inches, width, camber, track width, offset, ride height, tire grip, sidewall and
-tread, Bulletproof Tires. **Saved Vehicles**: the car you're in saved 1:1 (version, paint, wrap, every part) in 10
-slots, up to 200. **Brake Power** 2x to 10x or Instant. **Every version of every vehicle**: Right on any vehicle in the
-Spawner lists its kits and all its presets (3,344 in the game), nine more versions get a row (Police Rhode, Police Garda,
-Lifeguard Verus...), and every vehicle has its real English name. Auto Repair no longer turns turrets back (#130). Built
-on Gamen0ut's #133 (the game's own part lists, from fraustiz's #128); asked for by kellne (#86).
-
-**Smooth again with Kerosene loaded.** Once Wear Their Look had been used, Kerosene could cost frames every session,
-even with the look off: a stutter on a fixed rhythm, and for some players 2 FPS until it was unloaded. That's fixed, and
-deleting `wear_look.ini` is no longer needed. Restore Original Character finishes in one go with a nail job on, a look of
-Jason's or Lucia's own model no longer leaves a rebuild loop behind, and when the game keeps putting a look back the
-guard stays paused until you press Restore. The menu no longer blacks out the game or freezes it (#47), and shows once
-with Lossless Scaling or Magpie (#61): ViceHook 0.3.4. A DualSense's adaptive triggers and light bar work again under
-LarpCity and larp's other forks (#108: the installer no longer adds SDL3.dll where larp reads PlayStation pads itself,
-and takes out the copy it added before). Snow is off by default. A few small hitches every second or two are gone for everyone too, and
-The menu window repaints only the part that changed (ViceHook 0.3.4), and `perf_log=1` in `settings.ini` logs what each of
-Kerosene's steps costs, and ViceHook's. Thanks to nathanielpj90-ctrl (#116, #117),
-GoodSmarts (#124), Syarx (#66), Eisbrecher17, olegend965 and BryanHf2 (#119) and Gage97022751 (#123). Also fixed:
-Heat during a chase (Gamen0ut, #114), Traffic and Pedestrian Density None that really empty the streets (akarakalp,
-#111; reported by ryleymcc, #52), and deleting a vehicle you sit in (akarakalp, #112). The black screen's cause and fix:
-DeVerino-DVR (#47, reported by lol9h); the double menu: SgtBlade and BlueRigby (#61).
-
-## New in 0.11.0
-
-**Become anyone and keep the story, outfits that come back 1:1, any menu row on a key, Auto Drive, Super Jump, Heat,
-and the menu in eight languages.**
-
-- **Wear Their Look:** look like any character while staying Jason or Lucia, so missions, the phone and shops keep
-  working; **Restore Original Character** always brings you back exactly as you were. A model you become fights like
-  your character, and **Phone Guard** stops the Contacts crash.
-- **Outfits 1:1:** saved outfits come back piece for piece in about a second, 15 slots and more; all 6,311 wardrobe
-  pieces are named and in the right lists, plus Extra Pieces and Jason's and Lucia's mission looks.
-- **Key Bindings:** any key, a combination like Alt+E or two pad buttons run any menu row with the menu closed. Every
-  hotkey can be a pad combo, and ViceHook's Reload Plugins can leave Insert.
-- **Remember Options:** your switches, numbers and lists come back every time you play.
-- **Player:** Heat (end the police search after a chase), Fast Health Regeneration, Armour Vest, Super Jump up to 50 m.
-- **Vehicles:** Auto Drive to the waypoint or any place, Grip, Vehicle Jump, a Police Siren on any car or bike.
-- **Languages:** French, German, Latin American Spanish, Brazilian Portuguese, Russian and Turkish join English and
-  Chinese, with the game's own names for clothing, vehicles and weapons.
-- **Also:** a reorganized menu (11 pages, each on one screen), an update check, NEW tags, a Christmas banner.
+- **Training Levels** (Player > Jason & Lucia): strength, cardio and focus for Jason and Lucia, with locks, Max Out
+  Training, and max health and stamina that follow the level. From Daniel210191's #134, codeApe-7's #160 and Syarx's
+  #100; asked for by EgoHeroic (#168).
+- **Spooner:** place objects, vehicles and peds from a free camera, with an object browser and full controller
+  support. By [Kyuhl](https://github.com/Kyuhl) (#106).
+- **Sandbox:** 24 toys for the world around you: Tornado, Black Hole, Vehicle Gun, Super Punch, Ground Slam and more.
+  By [Gamen0ut](https://github.com/Gamen0ut) (#174), asked for by Randomx6hype (#126).
+- **Spawn by Hash:** any vehicle, ped, object, clothing piece, part or weapon by its hash or name; Ctrl+V pastes into
+  every text box (Gamen0ut's #121).
+- **Every piece NPCs wear, in the Wardrobe:** 10,001 pieces (police, SWAT and military gear, novelty masks, animal
+  costumes), masks that stay on, and outfits that keep everything worn. Peds in 27 categories.
+- **Restore Character (Failsafe):** a restore point that brings back an invisible Jason or Lucia when nothing else does
+  (#149, discussion #140).
+- **Swap Character**, and no more getting stuck as the other lead after Match Body.
+- **BuckMe money you can spend** (#53): from realKarasu's #98 and Størm's #125.
+- **Reset Kerosene:** every setting, and both characters, back as they were (#101).
+- **No more walking on the spot** in the Spooner, the freecam, Ghost Observer and Noclip.
 
 Every change, with credits, is in the [changelog](CHANGELOG.md).
 
@@ -172,10 +67,6 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 | Any, on a pad | **RB + d-pad left** (R1 + left) |
 
 ### Which .exe do I drag in?
-
-Start the game, press **Ctrl+Shift+Esc**, go to **Details**, right-click your emulator's .exe and pick **Open file
-location**: a folder opens with it selected. Close the game, run `install.bat`, press **2**, drag that .exe in and press
-Enter.
 
 **1. Find it.** Start the game, press **Ctrl+Shift+Esc**, go to **Details** and find your emulator's .exe (the table
 below says which one).
@@ -242,11 +133,9 @@ folder. Linux: a user runs it on larp under Wine/Proton (install into larp's fol
 - **Sandbox:** 24 toys: Tornado, Black Hole, Vehicle Gun, Super Punch, Ground Slam, Telekinesis, Shockwave, Force Field,
   Gravity Inverter, Car / Ped Rain, Meteor Shower, Earthquake, Low-Gravity Cars, Freeze / Gravity / Ragdoll / Money
   Guns, Ejector Seat, Dash, Fire Trail, Ignition Touch, Chain Explosions, Zombie Mode
-- **Training Levels (game 1.0.2.1):** Player > Jason & Lucia > Training Levels. Each character's strength, cardio
-  and focus level and points, the completed workouts within a strength or cardio level, Max Out Training, and a lock
-  per skill that keeps its values between sessions. Health & Fitness: max health and stamina (+10 per level, as the
-  game's workouts give), muscle, weight and your health now. After a strength change, save and load that save again
-  to update the visible body.
+- **Training Levels (game 1.0.2.1):** each character's strength, cardio and focus level, points and workouts, locks
+  that hold between sessions, Max Out Training, and max health and stamina (+10 per level, as the game's workouts
+  give). Save and reload after a strength change to see the new body.
 - **Menu:** Remember Options, Key Bindings, hotkeys on keyboard or pad, 8 languages, custom themes, addons, Reset
   Kerosene (settings and characters back to how they were)
 
