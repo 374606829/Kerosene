@@ -124,7 +124,7 @@ struct alignas(16) SlotList {
     uint8_t own[4 * kSlotSize];
 };
 static_assert(offsetof(SlotList, data) == 0x08 && offsetof(SlotList, own) == 0x10, "slot list layout");
-using NewTransactionFn = uint64_t(__fastcall*)(uint64_t query, uint32_t reason, uint8_t flags);
+using NewTransactionFn = uint64_t(__fastcall*)(uint64_t query, uint32_t reason, uint8_t flags, uint32_t zero);  // #125: r9 is passed (0)
 using FindSlotsFn = uint8_t(__fastcall*)(uint64_t query, uint32_t item, int64_t amount, SlotList* out, void* definition, void* snapshot);
 using MakeChangeFn = void(__fastcall*)(void* change, uint32_t item, int64_t amount, const uint8_t* slot, uint32_t slotId, uint8_t, uint32_t reason,
                                        const uint8_t* id, uint64_t, uint8_t);
@@ -347,19 +347,19 @@ int guardedBankPay(const Purse& p, int64_t amount, int64_t* fits) {
         if (!def) return 2;
         const uint32_t none = *reinterpret_cast<const uint32_t*>(g_base + kNoTransactionRva);
         uint32_t transaction = none;
-        uint64_t tx = reinterpret_cast<NewTransactionFn>(g_base + kNewTransactionRva)(p.query, kPayReason, 0);
+        uint64_t tx = reinterpret_cast<NewTransactionFn>(g_base + kNewTransactionRva)(p.query, kPayReason, 0, 0);
         if (!tx) return 2;
         SlotList slots;
         slots.capacity = 4;
         slots.count = 0;
         slots.data = slots.own;
         const bool found = reinterpret_cast<FindSlotsFn>(g_base + kFindSlotsRva)(p.query, kMoneyItem, amount, &slots, def, nullptr) != 0;
-        for (uint32_t k = 0; found && k < slots.count; ++k) {
+        for (uint32_t k = 0; found && slots.data && k < slots.count && k < 64; ++k) {
             const uint8_t* slot = slots.data + k * kSlotSize;
             const uint32_t slotId = *reinterpret_cast<const uint32_t*>(slot + 0x30);
             const int64_t part = *reinterpret_cast<const int64_t*>(slot + 0x20);
             if (!slotId || !*reinterpret_cast<const uint64_t*>(slot) || !*reinterpret_cast<const uint64_t*>(slot + 8) || part <= 0) continue;
-            alignas(16) uint8_t change[0x200];
+            alignas(16) uint8_t change[0x200] = {};  // the change record the game fills; zeroed first, as #125 does
             alignas(16) uint8_t id[16];
             memcpy(id, reinterpret_cast<const void*>(g_base + kNoItemIdRva), 16);
             reinterpret_cast<MakeChangeFn>(g_base + kMakeChangeRva)(change, kMoneyItem, part, slot, slotId, 0, kPayReason, id, 0, 1);
