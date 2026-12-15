@@ -680,6 +680,12 @@ void jumpStart(Jump& j, const Ped& p) {
     j.last = game::coords(p);
     j.topZ = j.last.z;
     jumpProtect(p, true);
+int landingBlast(const Vector3& at, float height) {
+    const float scale = 0.5f + h / 10.f, shake = std::min(3.f, 0.5f + h / 20.f);
+    const int ring = h >= 8.f ? std::min(8, 3 + int(h / 10.f)) : 0;
+    const float r = 1.5f + h * 0.12f;
+    for (int i = 0; i < ring; ++i) {
+    util::log("super jump: explosive landing, %d blast(s), size %.1f, ring %.1f m", 1 + ring, scale, ring ? r : 0.f);
 }
 
 void superJump(const Ped& p, float height, float dt) {
@@ -956,6 +962,10 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .toggle("Jump Forward (45\xC2\xB0)", &S.jumpForward, "Super jumps leave at 45 degrees, the way you're running (or facing): "
                 "as fast forward as up. You land about four times the jump height away (15 m: about 60 m).")
         .markNew("0.11.0")
+        .toggle("Explosive Landing", &S.explosiveLanding, "A super jump lands with an explosion at your feet, bigger the "
+                "higher the Jump Height (from 8 m, a ring of blasts around it). You're protected through the landing; "
+                "what's around you isn't.")
+        .exp()
         .toggle("Freeze Player", &S.freeze, "Locks your character in place.", changed(&State::freeze))
         .noSave();  // never frozen by itself at a game start (Remember Options)
     // ---- First Person ----
