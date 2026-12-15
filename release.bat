@@ -113,8 +113,8 @@ for %%P in ("%STAGE%\INSTALL.txt" "%LSTAGE%\INSTALL.txt" "%STAGE%\install.bat" "
 
 rem ---- 4. Zip -----------------------------------------------------------------------------------
 rem Windows 10 and 11 ship tar.exe, which writes a standard zip.
-tar -a -c -f "%~dp0dist\%NAME%.zip" -C "%STAGE%" install.bat update.bat INSTALL.txt CHANGELOG.md mods licenses || goto fail
-tar -a -c -f "%~dp0dist\%LNAME%.zip" -C "%LSTAGE%" install.bat update.bat INSTALL.txt CHANGELOG.md bin sdl3 mods licenses || goto fail
+tar -a -c -f "%~dp0dist\%NAME%.zip" -C "%STAGE%" install.bat update.bat install.sh update.sh INSTALL.txt CHANGELOG.md mods licenses || goto fail
+tar -a -c -f "%~dp0dist\%LNAME%.zip" -C "%LSTAGE%" install.bat update.bat install.sh update.sh INSTALL.txt CHANGELOG.md bin sdl3 mods licenses || goto fail
 rem The SHA-256 list update.bat checks every download against (the sha256sum format: "<hash>  <file>").
 powershell -NoProfile -Command "$d='%~dp0dist'; $o=@(); foreach ($n in @('%NAME%.zip','%LNAME%.zip')) { $o += (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d $n)).Hash.ToLower() + '  ' + $n }; [IO.File]::WriteAllLines((Join-Path $d 'Kerosene-%VER%-SHA256SUMS.txt'), [string[]]$o)" || goto fail
 if not exist "%SUMS%" goto fail
