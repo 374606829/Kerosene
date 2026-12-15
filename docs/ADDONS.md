@@ -351,5 +351,5 @@ entity may stop existing later. A crash in an event function counts like any oth
 Everything in *Addon Settings* is saved in `Kerosene\settings.ini`: `addons_enabled`, `addon_save_values`,
 `addon_fault_limit` (1-10), `addon_fault_window` (5-120 s), `addon_slow_ms` (0-50, 0 is off), `addon_job_cap`,
 `addon_max_items`, `addon_max_pages`, `addon_max_subscriptions`, `addon_max_events`, `addon_notify_ms`,
-`addon_log_lines`, `addon_max_data`, and `addon_disabled=id,id` (the addons you switched off). Values outside the
+`addon_log_lines`, `addon_max_data`, `addon_max_spawns` (1-512), and `addon_disabled=id,id` (the addons you switched off). Values outside the
 allowed range are brought back into it when the file is read.

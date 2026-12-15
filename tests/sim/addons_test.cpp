@@ -139,6 +139,31 @@ static int32_t KEROSENE_CALL savedInit(const KeroseneApiV1* a) {
 static int32_t KEROSENE_CALL failInfo(KeroseneAddonInfoV1* o) { fakeInfo(o); strcpy(o->id, "test.failing"); strcpy(o->name, "Failing Addon"); return KEROSENE_OK; }
 static int gFailInits = 0;
 static int32_t KEROSENE_CALL failInit(const KeroseneApiV1*) { ++gFailInits; return KEROSENE_ERROR; }
+// An addon that spawns through Kerosene (ABI 1.2, Kyuhl's #102): only from inside its own job.
+struct Spawner {
+    int told = 0, jobsDone = 0, tickTries = 0, tickRefused = 0, inits = 0;
+    bool tickTry = false, badZeroed = false;
+};
+static Spawner gP;
+static int32_t KEROSENE_CALL spInfo(KeroseneAddonInfoV1* o) { fakeInfo(o); strcpy(o->id, "test.spawner"); strcpy(o->name, "Spawner Addon"); o->abi_minor = 2; return KEROSENE_OK; }
+static void KEROSENE_CALL spEvent(void*, const KeroEventV1* e) { if (e->type == KEROSENE_EVENT_ENTITY_SPAWNED) ++gP.told; }
+static void KEROSENE_CALL spTick(void*, double) {
+    if (!gP.tickTry) return;
+    uint64_t h[2];
+    ++gP.tickTries;
+    gP.tickRefused += gP.api->spawn_vehicle(gP.api->context, gP.vkey, 1.f, 2.f, 3.f, 0.f, h) == KEROSENE_NOT_IN_JOB;
+}
+static int32_t KEROSENE_CALL spInit(const KeroseneApiV1* a) {
+    if (!KEROSENE_API_HAS(a, spawn_vehicle) || !KEROSENE_API_HAS(a, get_player_position)) return KEROSENE_UNSUPPORTED_ABI;
+    a->subscribe(a->context, KEROSENE_EVENT_ENTITY_SPAWNED, spEvent, nullptr);
+    a->register_tick(a->context, spTick, nullptr);
+static void KEROSENE_CALL spAll(void*) {
+    uint64_t h[2] = {7, 7};
+    gP.rBad = a->spawn_vehicle(a->context, 0, 1.f, 2.f, 3.f, 0.f, h);
+    gP.badZeroed = h[0] == 0 && h[1] == 0;
+    ++gP.jobsDone;
+}
+}
 
 void simTap(int vk);
 void simType(const char* s);
@@ -534,6 +559,22 @@ void addonsTest(int& pass, int& fail, void (*frames)(int), const std::vector<std
             ui::open(); frames(2);
             CHECK(gA.api->get_state(gA.api->context) & KEROSENE_STATE_MENU_OPEN, "and open");
         }
+            addons::Module sp{spInfo, spInit, nullptr, 0x7A00, "spawner.asi"};
+            CHECK(gA.api->abi_minor == 2 && KEROSENE_API_HAS(gA.api, get_player_position) && gA.api->spawn_object, "an addon built for 1.1 gets the 1.2 table too");
+            for (const auto& m : models::list(models::PEDS)) if (m.state == 1) { gP.pkey = m.key; break; }
+            CHECK(a->spawn_vehicle(c, gP.vkey, 1.f, 2.f, 3.f, 0.f, h) == KEROSENE_NOT_IN_JOB && h[0] == 0 && h[1] == 0,
+                  "outside a job a spawn is refused with NOT_IN_JOB and the handle zeroed");
+            CHECK(gA.api->spawn_vehicle(gA.api->context, gP.vkey, 1.f, 2.f, 3.f, 0.f, h) == KEROSENE_NOT_IN_JOB, "so is a call from another addon (outside its own job)");
+            const int others0 = gA.spawned;
+            gP.tickTry = true;
+            gP.tickTry = false;
+            CHECK(gP.tickTries > 0 && gP.tickRefused == gP.tickTries, "while the job waits for the game, the addon's tick still can't spawn (%d of %d refused)", gP.tickRefused, gP.tickTries);
+            { util::Ini x; x.set("addon_max_spawns", "3"); addons::readSettings(x); }
+            gP.api->post_job(gP.api->context, "spawn test", spExtra, nullptr);
+            gP.api->post_job(gP.api->context, "spawn test", spExtra, nullptr);
+            CHECK(gP.rExtra == KEROSENE_OK, "after one is deleted there is room again (%d)", gP.rExtra);
+            { util::Ini x; x.set("addon_max_spawns", "99999"); addons::readSettings(x); util::Ini w; addons::writeSettings(w);
+              CHECK(w.get("addon_max_spawns") == "512", "the spawn limit is clamped when read (%s)", w.get("addon_max_spawns").c_str()); }
         // Vehicles, peds and scenarios from addons.
         {
             auto count = [](models::Kind k, const char* cat, const char* name) {

@@ -124,6 +124,10 @@ struct Pending {
     double time;
     std::vector<uint8_t> data;
 };
+Addon* g_jobAddon = nullptr;
+#ifdef _WIN32
+void* g_jobFiber = nullptr;
+#endif
 std::vector<Pending> g_pending;
 bool g_menuWasOpen = false;
 bool g_cleanWas = false;
@@ -155,11 +159,14 @@ template <class F> bool guarded(Addon* a, const char* what, F&& f) {
     using Fn = std::remove_reference_t<F>;
     const double t0 = util::now();
     unsigned code = 0;
+    Addon* const job = g_jobAddon;  // a job sets it inside f; every other call runs with none
+    g_jobAddon = nullptr;
 #ifdef _WIN32
     code = sehCall(thunk<Fn>, &f);
 #else
     try { f(); } catch (...) { code = 1; }
 #endif
+    g_jobAddon = job;
     if (a) {
         if (code) fault(*a, what, code);
         else slow(*a, what, util::now() - t0);
@@ -479,7 +486,12 @@ int32_t KEROSENE_CALL api_post_job(void* ctx, const char* label, KeroJobFn fn, v
     const std::string name = clip(label, 40);
     const bool queued = jobs::post(name.empty() ? a->info.name : name.c_str(), [a, fn, user] {
         --a->pendingJobs;
-        if (a->state == State::Active) guarded(a, "job", [&] { fn(user); });
+        if (a->state != State::Active) return;
+        guarded(a, "job", [&] {
+            g_jobFiber = GetCurrentFiber();
+#endif
+            fn(user);
+        });
     });
     if (!queued) --a->pendingJobs;
     return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
@@ -850,6 +862,26 @@ int32_t KEROSENE_CALL api_unsubscribe(void* ctx, int32_t handle) {
     return KEROSENE_BAD_HANDLE;
 }
 
+int32_t spawn(void* ctx, int kind, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
+    if (out) out[0] = out[1] = 0;
+    Addon* a = byContext(ctx);
+    if (!a) return KEROSENE_NOT_ACTIVE;
+    if (!inOwnJob(a)) return KEROSENE_NOT_IN_JOB;
+        limitReached(*a, "spawned entities");
+        return KEROSENE_ERROR;
+    }
+    ENTITY::SET_ENTITY_AS_MISSION_ENTITY(e, TRUE, TRUE);  // the addon's to keep or delete: the game doesn't despawn it
+    out[0] = e.a;
+    out[1] = e.b;
+    return KEROSENE_OK;
+}
+
+int32_t KEROSENE_CALL api_spawn_vehicle(void* ctx, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
+    return spawn(ctx, KEROSENE_ENTITY_VEHICLE, key, x, y, z, heading, out);
+}
+int32_t KEROSENE_CALL api_spawn_ped(void* ctx, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
+    return spawn(ctx, KEROSENE_ENTITY_PED, key, x, y, z, heading, out);
+}
 void fillApi(Addon& a) {
     KeroseneApiV1& t = a.api;
     t = KeroseneApiV1{};
@@ -897,6 +929,8 @@ void fillApi(Addon& a) {
     t.add_text_input = api_add_text_input;
     t.item_set_text = api_item_set_text;
     t.item_set_saved = api_item_set_saved;
+    t.spawn_vehicle = api_spawn_vehicle;
+    t.spawn_ped = api_spawn_ped;
 }
 
 bool lowerLess(const std::string& x, const std::string& y) {
@@ -1018,6 +1052,7 @@ void rebuildLimits(ui::Menu& m) {
     m.integer("Max Queued Events", &g_cfg.maxEvents, 16, 512, 16, "%d", "Events waiting to be delivered on the next frame; more are dropped.", save);
     m.integer("Notification Interval", &g_cfg.notifyMs, 0, 5000, 50, "%d ms", "The least time between two notifications of one addon (0: no limit).", save);
     m.integer("Max Data Entries", &g_cfg.maxData, 100, 10000, 100, "%d", "Vehicles, peds and scenarios one addon may add, each.", save);
+    m.integer("Max Spawned Entities", &g_cfg.maxSpawns, 1, 512, 1, "%d", "Vehicles, peds and objects one addon may have spawned and still there at once. Above that its spawn calls are refused.", save);
     m.integer("Log Lines Per 10 s", &g_cfg.logLines, 5, 500, 5, "%d", "How many log lines one addon may write in 10 seconds.", save);
 }
 
@@ -1070,6 +1105,7 @@ void readSettings(const util::Ini& ini) {
     g_cfg.notifyMs = std::min(5000, std::max(0, ini.geti("addon_notify_ms", 400)));
     g_cfg.logLines = std::min(500, std::max(5, ini.geti("addon_log_lines", 40)));
     g_cfg.maxData = std::min(10000, std::max(100, ini.geti("addon_max_data", 2000)));
+    g_cfg.maxSpawns = std::min(512, std::max(1, ini.geti("addon_max_spawns", 64)));
     g_cfg.saveValues = ini.geti("addon_save_values", 1) != 0;
     g_cfg.off.clear();
     const std::string list = ini.get("addon_disabled", "");
@@ -1095,6 +1131,7 @@ void writeSettings(util::Ini& ini) {
     ini.seti("addon_notify_ms", g_cfg.notifyMs);
     ini.seti("addon_log_lines", g_cfg.logLines);
     ini.seti("addon_max_data", g_cfg.maxData);
+    ini.seti("addon_max_spawns", g_cfg.maxSpawns);
     ini.seti("addon_save_values", g_cfg.saveValues ? 1 : 0);
     std::string list;
     for (const std::string& id : g_cfg.off) list += (list.empty() ? "" : ",") + id;
@@ -1231,7 +1268,7 @@ void deliver() {
     for (const Pending& p : events) {
         KeroEventV1 ev{sizeof(KeroEventV1), p.type, p.time, p.data.empty() ? nullptr : p.data.data(), uint32_t(p.data.size())};
         for (Addon* a : order) {
-            if (a->state != State::Active) continue;
+            if (a->state != State::Active || a == p.except) continue;
             const std::vector<Subscription> subs = a->subs;  // an addon may unsubscribe from inside its callback
             for (const Subscription& s : subs)
                 if (s.type == p.type && a->state == State::Active) guarded(a, "event", [&] { s.fn(s.user, &ev); });
