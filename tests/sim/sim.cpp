@@ -548,6 +548,7 @@ uint64_t* nativeCall() {
         Ent* e = ent(0); const float lx = fcell(c[3]), ly = fcell(c[3], 1), h = e ? e->h : 0.f;
         g_simPushX += lx * std::cos(h) - ly * std::sin(h); g_simPushY += lx * std::sin(h) + ly * std::cos(h); }
     else if (n == "IS_PED_ON_FOOT") g_ret[0] = E(0) == g_playerPed && !alive(g_playerVeh);
+    else if (n == "IS_PED_ON_ANY_BIKE") g_ret[0] = E(0) == g_playerPed && g_simOnBike;
     else if (n == "CLEAR_PED_TASKS_IMMEDIATELY") { dropCombat(E(0)); if (E(0) == PLAYER && alive(g_playerVeh)) {
         if (g_simLateExit > 0) { if (!g_simExitIn) g_simExitIn = g_simLateExit; }
         else { Ent& v = W[g_playerVeh]; W[PLAYER].x = v.x + 2.f; W[PLAYER].y = v.y; W[PLAYER].z = v.z; g_playerVeh = 0; } } }
@@ -586,7 +587,7 @@ uint64_t* nativeCall() {
     else if (n == "IS_WAYPOINT_ACTIVE") g_ret[0] = g_simWaypoint;
     else if (n == "_GET_WAYPOINT_COORDS") retVec(g_simWpX, g_simWpY, 0);
     else if (n == "GET_PED_IN_VEHICLE_SEAT" && (g_simSeat || g_simDrivers.count(E(0))))
-        retEnt(g_simSeat && E(0) == g_playerVeh && alive(g_playerVeh) && int(c[2]) == -1 ? g_playerPed
+        retEnt(g_simSeat && E(0) == g_playerVeh && alive(g_playerVeh) && int(c[2]) == g_simRiderSeat ? g_playerPed
                : int(c[2]) == -1 && g_simDrivers.count(E(0)) && alive(g_simDrivers[E(0)]) ? g_simDrivers[E(0)] : 0);
     else if (n == "SET_TIME_SCALE") { g_timeScale = fcell(E(0)); ++g_timeScaleCalls; }
     else if (n == "SET_WEATHER_TYPE") { if (uint32_t(c[1]) && uint32_t(c[2])) g_wPrev = g_wNext = uint32_t(c[0]); }
@@ -1059,6 +1060,64 @@ static int simRememberedCount() { int n = 0; for (auto& kv : simRemembered()) n 
 static bool simCalledWith(const std::string& name, uint64_t a0, uint64_t a1, double since) {
     for (auto& c : g_calls) if (c.name == name && c.t >= since && c.cells.size() >= 2 && c.cells[0] == a0 && (c.cells.back() & 0xFF) == a1) return true;  // the entity first, the switch last
     return false;
+}
+static int ejectionRun(int phase) {
+    const char* setter = "SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE";
+    const char* key = "remember.player.No Vehicle Ejection";
+    W[PLAYER].model = PLAYER_KEY;
+    g_pedOk.insert(PLAYER_KEY);
+    g_playerVeh = newEnt(1, mkey("sanchez"), 0, 0, 0, 0);
+    g_simSeat = true;
+    g_simOnBike = true;
+    DllMain((HMODULE)0x5000, DLL_PROCESS_ATTACH, nullptr);
+    frames(420);
+    tap(VK_F7); frames(10);
+    CHECK(open("Player") && open("Health & Abilities") && selectRow("No Ragdoll", 60), "found No Ragdoll");
+    tap(VK_DOWN);
+    CHECK(selectRow("No Vehicle Ejection", 1), "No Vehicle Ejection directly below No Ragdoll");
+    if (phase == 1) {
+        CHECK(!countCalls(setter), "off by default");
+        tap(VK_RETURN); frames(90);
+        CHECK(simRemembered()[key] == "1", "saved in settings.ini");
+        const double t = g_simTime + g_simStep;  // countCalls includes the starting timestamp
+        frames(20);
+        CHECK(countCalls(setter, t) == 20 && simCalledWith(setter, PLAYER, 1, t), "motorcycle driver protected every frame");
+        g_simRiderSeat = 0;
+        g_simDrivers[g_playerVeh] = newEnt(0, PLAYER_KEY, 0, 0, 0, 0);
+        const double passenger = g_simTime + g_simStep;
+        frames(10);
+        CHECK(countCalls(setter, passenger) == 10 && simCalledWith(setter, PLAYER, 1, passenger), "motorcycle passenger protected");
+        CHECK(!countCalls("SET_PED_CAN_RAGDOLL"), "does not need No Ragdoll");
+        const uint64_t other = newEnt(0, PLAYER_KEY, 0, 0, 0, 0);
+        g_playerPed = other; frames(3);
+        CHECK(simCalledWith(setter, PLAYER, 0, t) && simCalledWith(setter, other, 1, t), "switch restores previous rider");
+        g_playerPed = PLAYER; frames(3);
+        CHECK(simCalledWith(setter, other, 0, t), "switch back restores the other rider");
+        g_simOnBike = false; g_playerVeh = 0;
+        const double exitTime = g_simTime + g_simStep;
+        frames(10);
+        CHECK(countCalls(setter, exitTime) == 1 && simCalledWith(setter, PLAYER, 0, exitTime), "voluntary exit resets once");
+        g_playerVeh = newEnt(1, mkey("buffalo"), 0, 0, 0, 0);
+        frames(3);
+        CHECK(countCalls(setter, exitTime) == 1, "car left alone");
+        g_playerVeh = newEnt(1, mkey("bmx"), 0, 0, 0, 0);
+        const double bicycle = g_simTime + g_simStep;
+        frames(10);
+        CHECK(countCalls(setter, bicycle) == 10 && simCalledWith(setter, PLAYER, 1, bicycle), "bicycle model fallback without driver seat");
+        g_simRiderSeat = -1;
+        const double pedalling = g_simTime + g_simStep;
+        frames(10);
+        CHECK(countCalls(setter, pedalling) == 10 && simCalledWith(setter, PLAYER, 1, pedalling), "bicycle driver protected");
+        CHECK(!countCalls("SET_PED_INTO_VEHICLE") && !countCalls("SET_ENTITY_COORDS") &&
+              !countCalls("CLEAR_PED_TASKS_IMMEDIATELY") && !countCalls("SET_ENTITY_VELOCITY"), "no reseating, teleport, task or velocity changes");
+        CHECK(simCalledWith(setter, PLAYER, 1, 0), "remembered protection active on restart");
+        const double t = g_simTime + g_simStep;
+        tap(VK_RETURN); frames(90);
+        CHECK(countCalls(setter, t) == 1 && simCalledWith(setter, PLAYER, 0, t), "disabled while mounted restores default once");
+        CHECK(!simRemembered().count(key), "default removed from settings.ini");
+    }
+    CHECK(g_argMismatch.empty(), "native cell counts match NativeDB");
+    printf("%d passed, %d failed\n", g_pass, g_fail);
 }
 static int rememberRun(int phase) {
     Ent pl; pl.model = PLAYER_KEY; pl.x = 100; pl.y = 200; pl.z = 30; pl.h = 0.5f; W[PLAYER] = pl;

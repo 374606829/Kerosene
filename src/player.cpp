@@ -2,7 +2,7 @@
 //
 // Every option here uses the natives and the re-apply rhythm ViceMenu ships with (tried in game on
 // 2026-11-30): the game's own scripts set these states back, so toggles are re-applied every 500 ms
-// (move rate and No Ragdoll every frame) and switching one off applies the "off" value once.
+// (move rate, No Ragdoll and No Vehicle Ejection every frame) and switching one off applies the "off" value once.
 //
 // No Ragdoll (0.10.0): held every frame, every ragdoll cause blocked, and the high-fall recovery, by lemonteaau
 // (github.com/lemonteaau, pull request #16).
@@ -478,6 +478,20 @@ void moneyLockTick(double now) {
     }
 }
 
+constexpr int kKnockOffDefault = 0, kKnockOffNever = 1;
+Ped g_protectedRider;
+bool ejectionSupported() {
+    static const bool ok = getGameVersion() == KEROSENE_GAME_BUILD && game::nativeOk(0xE4B883B7859ACA96ull);
+bool ridingBike(const Ped& p) {
+    if (game::nativeOk(0x94C74948338D2A83ull) && PED::IS_PED_ON_ANY_BIKE(p)) return true;
+    const Vehicle v = PED::GET_VEHICLE_PED_IS_USING(p, FALSE);
+    if (!v.valid()) return false;
+void protectRider(const Ped& rider) {
+    if (rider != g_protectedRider) {
+        g_protectedRider = rider;
+    }
+    if (rider.valid()) PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(rider, kKnockOffNever);
+}
 // No Ragdoll. SET_PED_CAN_RAGDOLL alone, re-applied every half second, didn't keep you on your feet: at six stars
 // explosions still knocked the player down, then the slow get-up, with God Mode and No Ragdoll both on. So it's held
 // every frame, and the player's bumps and every cause the ragdoll blocking flags name are blocked too (tried in game
@@ -936,6 +950,10 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .info("Armour", "Your armour now, and the most it holds: \"none\" without armour.", armourText)
         .markNew("0.11.0")
         .toggle("No Ragdoll", &S.noRagdoll, "You don't fall over when hit, explosions included.", changed(&State::noRagdoll))
+        .toggle("No Vehicle Ejection", &S.noVehicleEjection,
+                "Stay on motorcycles and bicycles in a crash, as rider or passenger. You can still get off normally.",
+                changed(&State::noVehicleEjection))
+    if (!ejectionSupported()) ui::get(abilitiesM).na();
         .toggle("Unlimited Stamina", &S.stamina, "Sprint forever.")
         .toggle("Unlimited Focus", &S.focus, "The Focus meter (the bar behind slow motion while you aim) never runs out: it's topped "
                 "up four times a second, so slow motion lasts as long as you aim. For whoever you control, while their Focus is on "
@@ -1119,6 +1137,7 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
 
 void tick(double now) {
     Ped p = game::me();
+    if (S.noVehicleEjection && ejectionSupported()) protectRider(p.valid() && ridingBike(p) ? p : Ped{});
     if (!p.valid()) return;
     wantedLockTick(p, now);
     moneyLockTick(now);
