@@ -242,7 +242,6 @@ struct Menu {
     std::string filter;                  // search text for long lists
     bool remember = true;                // false: no row of this page is remembered (pages that save their own values)
     const char* newIn = nullptr;         // the page itself is new in this version: its links show NEW until it's opened
-    const char* newInside = nullptr;     // a dynamic page with new rows (built only when opened): its links show the dot
     std::string rememberAs;              // Remember Options keeps its rows under this page's name (a page split out of
                                          // another, 0.11.0's reorganized menu: the values saved before still come back)
 

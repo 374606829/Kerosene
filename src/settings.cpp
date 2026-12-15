@@ -518,8 +518,7 @@ int buildMenu() {
         .link("About", about, "Version, credits and licences.");
 
     // Hotkeys: press a row, then the new key (Esc: no key; Backspace cancels). Two hotkeys can't share a key.
-    ui::get(keysM).newInside = "0.11.0";  // six new hotkeys: the dot on its link before it's first built
-    ui::get(keysM).rebuild = [](ui::Menu& m) {
+        ui::Menu& m = ui::get(keysM);
         for (int i = 0; i < int(ui::Hotkey::Count); ++i) {
             const ui::Hotkey h = ui::Hotkey(i);
             if (h == ui::Hotkey::ReloadPlugins) {  // ViceHook's own key (0.11.0)

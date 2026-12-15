@@ -523,7 +523,6 @@ bool pageHasNewInside(int menu) {
     c = 0;  // a page linking back to one being worked out counts it as nothing (no loops)
     bool found = false;
     const Menu& m = g_menus[size_t(menu)];
-    if (m.items.empty() && m.rebuild && tagsOn() && thisVersion(m.newInside)) found = true;  // not built yet
     for (const Item& it : m.items) {
         if (found) break;
         if (rowIsNew(menu, it)) { found = true; break; }
