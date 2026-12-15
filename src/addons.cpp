@@ -4,13 +4,15 @@
 // is entered, so a page can change while it is open and no raw pointer into the addon's memory is ever kept.
 //
 // The addon API is by NaVAWU (github.com/NaVAWU), pull request #30, ported to 0.10.0 on merge: translated labels,
-// %% in number formats, the fault and data-reload fixes listed in CHANGELOG.md.
+// %% in number formats, the fault and data-reload fixes listed in CHANGELOG.md. API 1.2 (0.12.1), spawning through
+// Kerosene, is Kyuhl's pull request #102 (github.com/Kyuhl), ported to 0.12.1 on merge: see spawn() below.
 #include "kerosene.h"
 
 extern bool g_unloaded;  // main.cpp: Unload Kerosene was used (nothing new is started after that)
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -32,6 +34,7 @@ struct Config {
     int logLines = 40;              // log lines per 10 s per addon
     int maxEvents = 64;             // events waiting for the UI fiber
     int maxData = 2000;             // vehicles, peds and scenarios one addon may add, each
+    int maxSpawns = 64;             // (API 1.2) entities one addon's spawn calls may have alive at once
     bool saveValues = true;         // remember the values of items an addon asked to be saved
     std::vector<std::string> off;   // ids the user switched off
 } g_cfg;
@@ -116,6 +119,7 @@ struct Addon {
     bool valuesLoaded = false, valuesDirty = false;
     double valuesAt = -1e9;               // last write
     std::vector<KeroItem> restore;        // items whose saved value is to be handed to the addon on the next tick
+    std::vector<Entity> spawned;          // (API 1.2) made by its spawn calls; pruned of what is gone when it's at the limit
 };
 
 // An event waiting to be delivered on the UI fiber (spawns and model changes happen on the worker fiber).
@@ -123,7 +127,13 @@ struct Pending {
     uint32_t type;
     double time;
     std::vector<uint8_t> data;
+    const Addon* except = nullptr;  // (API 1.2) not told: its own spawn call made this entity, and it has the handle
 };
+
+// (API 1.2) The addon whose job is running on the worker fiber, while that job's code runs. guarded() clears it around
+// every other call into an addon (a tick, a row, an event on the UI fiber while the job waits) and puts it back after,
+// so the spawn calls, which wait, work only from inside the calling addon's own job. On Windows the job's fiber is
+// checked too, so a script fiber of the addon's own can't call in while its job waits. (Kyuhl's design, #102.)
 Addon* g_jobAddon = nullptr;
 #ifdef _WIN32
 void* g_jobFiber = nullptr;
@@ -348,6 +358,7 @@ void fault(Addon& a, const char* what, unsigned code) {
 
 void slow(Addon& a, const char* what, double seconds) {
     if (g_cfg.slowMs <= 0 || seconds * 1000.0 < g_cfg.slowMs) return;
+    if (!strcmp(what, "job")) return;  // a job runs on the worker and may WAIT: its time is the game's, not a stall (0.12.1)
     const double now = util::now();
     if (now - a.lastSlowLog < 10.0) return;  // not more than a line per 10 s
     a.lastSlowLog = now;
@@ -488,6 +499,8 @@ int32_t KEROSENE_CALL api_post_job(void* ctx, const char* label, KeroJobFn fn, v
         --a->pendingJobs;
         if (a->state != State::Active) return;
         guarded(a, "job", [&] {
+            g_jobAddon = a;  // the spawn calls are allowed from here on (guarded puts the old value back after)
+#ifdef _WIN32
             g_jobFiber = GetCurrentFiber();
 #endif
             fn(user);
@@ -862,15 +875,98 @@ int32_t KEROSENE_CALL api_unsubscribe(void* ctx, int32_t handle) {
     return KEROSENE_BAD_HANDLE;
 }
 
+// ---- spawning (API 1.2, Kyuhl's #102) -------------------------------------------------------------------------
+// Kerosene's own creation path (game::createVehicle / createPed / createObject, Kerosene's slot first, then ViceHook's
+// spawn*), done the way its own spawners do it: model checked and loaded, made, once more after 250 ms if the game
+// refused, the model released, then a mission entity facing `heading`. #102 called the create alone: without the model
+// requested first, a model not already in memory was left to the create's own wait (the Vehicle Spawner loads first
+// for that reason, vehicles.cpp), a refused create wasn't retried, a ped faced its spawn heading only by chance, and the
+// model was never released.
+bool inOwnJob(const Addon* a) {
+    if (!a || g_jobAddon != a) return false;
+#ifdef _WIN32
+    if (GetCurrentFiber() != g_jobFiber) return false;
+#endif
+    return true;
+}
+bool sane(float v, float lim) { return std::isfinite(v) && std::fabs(v) <= lim; }
+const char* kindName(int kind) { return kind == KEROSENE_ENTITY_VEHICLE ? "vehicle" : kind == KEROSENE_ENTITY_PED ? "ped" : "object"; }
+// What the game says the key is now. Some ped models are only known once they've been requested (peds.cpp checks
+// after loading for that reason), so a -1 before loading is not the last word.
+int gameKindOf(uint64_t key) {
+    if (!key) return -1;
+    if (game::modelIsVehicle(key)) return KEROSENE_ENTITY_VEHICLE;
+    if (game::modelIsPed(key)) return KEROSENE_ENTITY_PED;
+    return game::modelValid(key) ? KEROSENE_ENTITY_OBJECT : -1;
+}
+// Kerosene's own lists first (a model they list and the game hasn't rejected), then the game.
+int modelKindOf(uint64_t key) {
+    if (!key) return -1;
+    if (const models::Model* m = models::find(models::VEHICLES, key); m && m->state >= 0) return KEROSENE_ENTITY_VEHICLE;
+    if (const models::Model* m = models::find(models::PEDS, key); m && m->state >= 0) return KEROSENE_ENTITY_PED;
+    return gameKindOf(key);
+}
+// An addon's spawns still alive (what Max Spawned Entities counts): the gone ones dropped.
+int aliveSpawns(Addon& a) {
+    a.spawned.erase(std::remove_if(a.spawned.begin(), a.spawned.end(), [](const Entity& e) { return !game::exists(e); }), a.spawned.end());
+    return int(a.spawned.size());
+}
+
 int32_t spawn(void* ctx, int kind, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
     if (out) out[0] = out[1] = 0;
     Addon* a = byContext(ctx);
     if (!a) return KEROSENE_NOT_ACTIVE;
     if (!inOwnJob(a)) return KEROSENE_NOT_IN_JOB;
+    if (!out || !key || !sane(x, 1e5f) || !sane(y, 1e5f) || !sane(z, 1e5f) || !sane(heading, 1e4f)) return KEROSENE_BAD_ARG;
+    const char* what = kindName(kind);
+    auto wrongKind = [&](int is) {
+        util::log("addon %s: spawn_%s 0x%016llX: %s", a->info.id, what, (unsigned long long)key,
+                  is < 0 ? "not a model in this game build" : util::fmt("a %s model, not a %s", kindName(is), what).c_str());
+        return KEROSENE_BAD_ARG;
+    };
+    const int known = modelKindOf(key);
+    if (known >= 0 && known != kind) return wrongKind(known);  // another kind for sure: refused before anything loads
+    if (int(a->spawned.size()) >= g_cfg.maxSpawns && aliveSpawns(*a) >= g_cfg.maxSpawns) {
         limitReached(*a, "spawned entities");
+        return KEROSENE_LIMIT;
+    }
+    const Vector3 at = game::vec(x, y, z);
+    if (!game::loadModel(key, 6000)) util::log("addon %s: spawn_%s 0x%016llX not loaded after 6 s, creating anyway", a->info.id, what, (unsigned long long)key);
+    if (const int is = gameKindOf(key); is != kind) {  // what the game says once it's requested
+        game::releaseModel(key);
+        return wrongKind(is);
+    }
+    Entity e;
+    auto make = [&] {
+        Vehicle v;
+        Ped p;
+        Object o;
+        const bool ok = kind == KEROSENE_ENTITY_VEHICLE ? game::createVehicle(key, at, heading, &v)
+                        : kind == KEROSENE_ENTITY_PED   ? game::createPed(key, at, heading, &p)
+                                                        : game::createObject(key, at, &o);
+        e = kind == KEROSENE_ENTITY_VEHICLE ? Entity(v) : kind == KEROSENE_ENTITY_PED ? Entity(p) : Entity(o);
+        return ok && game::exists(e);
+    };
+    bool ok = make();
+    if (!ok) {
+        WAIT(250);
+        game::loadModel(key, 2000);
+        ok = make();
+    }
+    game::releaseModel(key);
+    if (!ok) {
+        util::log("addon %s: spawn_%s 0x%016llX failed (the game didn't make it)", a->info.id, what, (unsigned long long)key);
         return KEROSENE_ERROR;
     }
     ENTITY::SET_ENTITY_AS_MISSION_ENTITY(e, TRUE, TRUE);  // the addon's to keep or delete: the game doesn't despawn it
+    if (kind != KEROSENE_ENTITY_VEHICLE) ENTITY::SET_ENTITY_HEADING(e, heading);  // the vehicle create takes it; peds and objects keep theirs
+    // The event about it goes to every other addon, not this one (it has the handle; no loop of spawns answering spawns).
+    for (Pending& p : g_pending)
+        if (p.type == KEROSENE_EVENT_ENTITY_SPAWNED && p.data.size() == sizeof(KeroEntitySpawnedV1)) {
+            const KeroEntitySpawnedV1* d = reinterpret_cast<const KeroEntitySpawnedV1*>(p.data.data());
+            if (d->entity[0] == e.a && d->entity[1] == e.b) p.except = a;
+        }
+    a->spawned.push_back(e);  // counted while it exists, even if the addon is switched off meanwhile
     out[0] = e.a;
     out[1] = e.b;
     return KEROSENE_OK;
@@ -882,6 +978,59 @@ int32_t KEROSENE_CALL api_spawn_vehicle(void* ctx, uint64_t key, float x, float 
 int32_t KEROSENE_CALL api_spawn_ped(void* ctx, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
     return spawn(ctx, KEROSENE_ENTITY_PED, key, x, y, z, heading, out);
 }
+int32_t KEROSENE_CALL api_spawn_object(void* ctx, uint64_t key, float x, float y, float z, float heading, uint64_t out[2]) {
+    return spawn(ctx, KEROSENE_ENTITY_OBJECT, key, x, y, z, heading, out);
+}
+
+// Only what this addon's spawn calls made: an addon can't delete the player, story peds or Kerosene's own spawns this way.
+int32_t KEROSENE_CALL api_delete_spawned(void* ctx, const uint64_t h[2]) {
+    Addon* a = byContext(ctx);
+    if (!a) return KEROSENE_NOT_ACTIVE;
+    if (!h || (!h[0] && !h[1])) return KEROSENE_BAD_ARG;
+    Entity e;
+    e.a = h[0];
+    e.b = h[1];
+    const auto it = std::find(a->spawned.begin(), a->spawned.end(), e);
+    if (it == a->spawned.end()) return KEROSENE_BAD_HANDLE;
+    if (!game::exists(e) || game::deleteEntity(e)) {
+        a->spawned.erase(std::find(a->spawned.begin(), a->spawned.end(), Entity{h[0], h[1]}));
+        return KEROSENE_OK;
+    }
+    return KEROSENE_ERROR;
+}
+
+// The key Kerosene's lists have for the name (a 0xKEY column wins), else the name hashed as the game hashes model names.
+uint64_t KEROSENE_CALL api_model_key(void* ctx, const char* name) {
+    if (!byContext(ctx) || !name) return 0;
+    const std::string n = util::trim(clip(name, 64));
+    if (n.empty() || strlen(name) > 64) return 0;
+    for (models::Kind k : {models::VEHICLES, models::PEDS})
+        for (const models::Model& m : models::list(k))
+            if (m.name.size() == n.size() && util::lower(m.name) == util::lower(n)) return m.key;
+    return util::modelKey(n);
+}
+
+int32_t KEROSENE_CALL api_model_kind(void* ctx, uint64_t key) {
+    if (!byContext(ctx)) return -1;
+    return modelKindOf(key);
+}
+
+int32_t KEROSENE_CALL api_get_player_position(void* ctx, float out[4]) {
+    if (!byContext(ctx)) return KEROSENE_NOT_ACTIVE;
+    if (!out) return KEROSENE_BAD_ARG;
+    const Ped me = game::me();
+    if (!game::exists(me)) {
+        out[0] = out[1] = out[2] = out[3] = 0.f;
+        return KEROSENE_ERROR;
+    }
+    const Vector3 p = game::coords(me);
+    out[0] = p.x;
+    out[1] = p.y;
+    out[2] = p.z;
+    out[3] = game::heading(me);
+    return KEROSENE_OK;
+}
+
 void fillApi(Addon& a) {
     KeroseneApiV1& t = a.api;
     t = KeroseneApiV1{};
@@ -931,6 +1080,11 @@ void fillApi(Addon& a) {
     t.item_set_saved = api_item_set_saved;
     t.spawn_vehicle = api_spawn_vehicle;
     t.spawn_ped = api_spawn_ped;
+    t.spawn_object = api_spawn_object;
+    t.delete_spawned = api_delete_spawned;
+    t.model_key = api_model_key;
+    t.model_kind = api_model_kind;
+    t.get_player_position = api_get_player_position;
 }
 
 bool lowerLess(const std::string& x, const std::string& y) {
@@ -992,6 +1146,7 @@ void deactivate(Addon& a) {
 void reactivate(Addon& old) {
     auto n = std::make_unique<Addon>(old.mod, old.info);
     fillApi(*n);
+    n->spawned = std::move(old.spawned);  // its spawns still alive keep counting (and can still be deleted) after a restart
     Addon* p = n.get();
     g_addons.push_back(std::move(n));
     old.state = State::Replaced;
