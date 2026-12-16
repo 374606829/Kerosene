@@ -5,9 +5,8 @@
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/4e467427-6c80-4aa6-a0ea-96f444bb047e" alt="Kerosene menu: main menu, Player, Vehicle Mods, Vehicle Spawner and Menu Settings" width="100%">
+  <img src="https://github.com/user-attachments/assets/aadce566-5bf6-4934-87b0-90f92bcfca14" alt="Kerosene 0.13.0 menu: Main Menu, Search All, Favorites, Give Weapons and Item Spawner" width="100%">
 </p>
-
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=_8GTZNQ_laI"><b>▶ Watch the Kerosene 0.9.0 showcase</b></a>
@@ -29,6 +28,10 @@ built on the **ViceHook** SDK. Offline only.
 Not sure? Download either one and run `install.bat`: it finds your game and tells you if it's the wrong zip.
 
 ## New in 0.13.0
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/1ff81484-b94b-4660-899c-45ca6ea26f14" alt="Kerosene 0.13.0: Vehicle Pictures and Customize Weapons" width="100%">
+</p>
 
 - **Customize Weapons:** every part, finish, color and camo the game has, on 85 guns, with what each does to Handling,
   Accuracy and Range, and the 639 Game Builds the game gives its own guns. **Saved Weapons** and **Saved Loadouts**,
