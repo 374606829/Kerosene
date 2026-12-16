@@ -30,143 +30,19 @@ Not sure? Download either one and run `install.bat`: it finds your game and tell
 
 ## New in 0.13.0
 
-**Customize Weapons** (Weapons > Customize Weapons). Every part, finish, color and camo the game has, on the guns Jason
-and Lucia own, fitted the way the game's shop fits them: 85 weapons, each slot a list (Magazine, Muzzle, Optic, Light /
-Laser, Barrel, Stock, Grip, Foregrip, Trigger, Frame...) in the game's own names, with what each part does to Handling,
-Accuracy and Range; press Enter and the part is on the gun in your hands at once (works in game). Finishes region by
-region: every color, coating, wood stain, camo and pattern. Stock, Best Handling, Best Accuracy, Best Range and Random
-setups, **Search Weapons** to find any gun as you type, the 639 **Game Builds** the game itself gives its guns, and
-**About This Weapon** (class, caliber, magazine, damage, range, the shop's bars). **Saved Weapons** and **Saved
-Loadouts** keep up to 200 each, 1:1 like Saved Vehicles: the weapons and every part and finish on them.
-**No Spread** and **No Recoil** by Gamen0ut (#242) are there too, with Spread and Bloom sliders from his research. Asked for by HassanHitman88 (Discord), wy2503240700-source (#195) and
-sshihabb007 (#214).
-
-**Vehicle Pictures.** Scroll the Vehicle Spawner (or search, or Favorites) and each vehicle's own picture from the game
-shows beside the menu: the picture edge to edge, its name big in Pricedown, its category and spawn code as tags. Nothing
-is shipped, downloaded or saved: Kerosene reads that one picture from your game's own files and decodes it in memory as
-you scroll. 278 of the 327 vehicles have one. Settings > Appearance > Picture Previews turns it off. The card's place and
-frame are kipavy's (#221); asked for by HACKDATESECK (#182) and manyuedefuyun (#185), with afkarxyz's picture packs (#151) first.
-
-**Search All.** The first row of the Main Menu, or **/** on any page: type, and the whole menu answers as you type
-(Lenny4250gh's #147).
-Every option and page by name (in your language or English), plus vehicles, peds, weapons, places and animations by
-name. Up / Down move through the results while you type, Enter uses one right there (a switch flips, an action runs, a
-vehicle spawns, a page opens), and Right takes you to it in the menu. Look In narrows it down; your last searches are
-listed.
-
-**Favorites.** Press **=** on any row, or on the row that opens a page, and it's on Favorites, the second row of the
-Main Menu: up to 50 of your own options and pages, working right there. On any page, **Shift+=** adds the page you're
-on, however deep it is. = on a vehicle, ped, weapon, item, place or animation (in its category, a search or Search All)
-puts the thing itself in a list of its kind on Favorites, where Enter spawns, gives, teleports or plays it as its own
-page does. All Switches On / Off flips every favorite switch at once. Organize them (or Shift+Up / Shift+Down),
-rename them, take them off with = again. Both have hotkeys of their own in Settings > Hotkeys.
-
-**Text boxes type like text boxes.** Hold Backspace and it keeps deleting; move the caret with the arrows, Home and
-End; Ctrl+Backspace takes a word, Ctrl+A / C / X / V select, copy, cut and paste; your keyboard layout's symbols and
-accents type. While you type, nothing else hears the keys: not the game, not Kerosene's hotkeys, not another mod such
-as MFG Unlocker (which Backspace used to open), and the Enter or Esc that closes a box doesn't reach the game either.
-
-**Every weapon in the game** (Weapons > Give Weapons). The list now comes from the game's own item catalog: 130
-weapons, 17 of them never listed before (a second H-AT, more Shovels and Binoculars, a nameless throwable and twelve
-hidden Unarmed-type items), the story versions, and the **Unique Variants** (EXP): all 130 one-of-a-kind weapons, the shop
-exclusives (The Silver 1922, Nightmare KZ-59), the story signatures and the ones named for who carries them (Raul's
-1922, FIB SM-69, Cursed Knife...). Browse 17 categories (Knives & Blades, Sports & Toys,
-Gadgets, Special Guns...) or **By Manufacturer**; each row shows the game's class, caliber, maker and description.
-
-**Item Spawner** (Spawner > Item Spawner, king-linxi's #17). Missed a card, a magazine, a treasure or a story item? Get it back without
-resetting your story or unlocking everything: 1,627 items from the game's own catalog, in your language, in 15
-categories (all 513 STAKS cards by who's on them, treasures and relics, magazines, books and movies, notes and photos,
-memberships, watches and valuables, story items, food, tools, hunting and more). Each shows whether you have it, each
-category how many of its items you have, and **Missing Only** leaves just what you missed. Search by name, give as many
-as you like, and the game's own collection counts what you're given as found (EXP). Only Jason and Lucia keep items.
-Items are booked the way a shop books a purchase, with no price: the method ReSerendipity (#223) and Gamen0ut (#236)
-found and proved, with badswine (#131), Maxello1 (#122), realKarasu (#98) and AC-Storm-YT (#125) before them. Thank you.
-
-**Controller combos stay the menu's.** RB + Left (or any pad combo you set) no longer reaches the game first, so
-opening the menu doesn't put you in cover; a button on its own still does what it does in the game.
-Settings > Hotkeys > Pad Combo Window sets how close together the two presses must be.
-
-**Fix Game Weather** (EXP, World > Time & Weather). The game's own weather on 1.0.2.1 gets stuck (Rockstar fixed it in
-1.0.2.2): every save stays in early winter, and a weather a mission sets stays for hours after it. Turn it on and, in
-free roam only, the season follows your story (or pick one of the eight seasons and keep it), weather a mission or
-script left behind goes back to the weather cycle, and the game's timed weather changes end when they should. Never
-during a mission, and never the weather you set yourself.
-
-## New in 0.12.1
-
-**Saved outfits keep what you put on with Wear by Hash.** A piece worn by its hash that isn't in the Wardrobe's own
-lists (gloves, a balaclava, anything else the game has) was saved with the outfit but left off when you wore it again,
-with "except 2 pieces the game wouldn't change". Now it goes back on with the rest, and outfits you saved with 0.12.0
-work as they are. Picking such a piece in the Wardrobe also no longer says it's on when it isn't.
-
-**Animal costumes are a set with their heads.** A suit's head now goes on in place of any mask, balaclava or hat,
-switching costumes takes the old head off (or swaps it), and taking the suit off puts back what it replaced. Restore
-Story Outfit no longer puts gloves or a haircut on you, and the NEW dot on Settings > Hotkeys no longer comes back after
-every restart (Maksim1235678901's #172).
-
-**Clear Wanted Level ends the chase and the heat in one press.** In a chase the police used to keep the crime and come
-back, and the red heat stars stayed. Now the stars are held at 0 for a second so the police drop it, then the heat is
-cleared, and the notification says what was cleared. From Syarx's #85.
-
-**Wardrobe > Body Layers** (EXP). Every layer of Jason's or Lucia's body that isn't clothing (pubic and body hair,
-brows, lashes, skin details) on its own row: select one to take it off, again to put it back, or Put All Back. What you
-take off stays off, through changes of clothes, saved outfits and restarts. From Syarx's #66, the idea from worldsmith.
-
-**Super Jump: Explosive Landing.** Land a super jump with an explosion at your feet, bigger the higher you jump, with a
-ring of blasts from 8 m; you stay unhurt and on your feet. From Gamen0ut's #138, asked for in Randomx6hype's #126.
-
-**Remove All Ammo works.** It empties every gun you carry (0 / 0, magazine included; throwables stay), and Refill All
-Ammo fills them again. No ammo native lowers the ammo on 1.0.2.1, so it writes the game's own ammo records. From
-Gamen0ut's #120 (#115).
-
-**No Vehicle Ejection.** Stay on your motorcycle or bicycle in a crash, as rider or passenger (Player > Health &
-Abilities). From TRYINGTHINGSYO's #161, first proposed by menger288 (#107).
-
-**Addons can spawn things** (addon API 1.2): vehicles, peds and props through Kerosene's own spawner, without carrying
-a copy of it. See [docs/ADDONS.md](docs/ADDONS.md). From Kyuhl's #102.
-
-**简体中文 covers everything 0.12.0 added**: the Spooner, the Sandbox, Training Levels, Spawn by Hash and the rest, now
-with Spooner > Controls and Ped Spawner's categories too. From ReSerendipity's #189. Spooner > Controls' camera rows are
-now Fly Forward, Fly Back and so on (your keys are kept), and its key names read as on the key in every language.
-
-**Polski.** Kerosene in Polish (Settings > Language > Polski), from An0th3r's #141: every menu text, with the game's
-own Polish names for 6,263 clothing pieces, weapons, vehicles, places and animals, and the animations translated. An
-animation search now finds the names as your language shows them, in every language.
-
-**Weapons > Aim Assist.** Silent aim, off by default: your shots go to the person nearest your crosshair inside a
-circle round it, wherever the gun points, as a bullet of your own weapon or as direct damage, at the head or chest.
-Filters for who can be locked (people fighting you, also police and gangs, or anyone; never your bodyguards or anyone
-in your car), a maximum distance, a line-of-sight check, and the circle and lock shown on screen. From selebate's #29.
-
-**Linux: `bash install.sh` and `bash update.sh`.** Kerosene has always run under Wine and Proton; now the same two zips
-install it there too. `install.sh` finds your layer's folder in your Wine prefixes (Steam, Lutris, Heroic, Bottles,
-umu) and does everything install.bat does, and `update.sh` updates every copy, checked against the release's SHA-256.
-From herabel's #42. In game, Kerosene turns off Wine's UseTakeFocus under Gamescope so the menu gets your keys and
-clears its last picture there when it closes (To0wnn's #38), and tells you once what to do when Wayland hides the menu
-(#22, #87). saucecode's #118 builds Kerosene on Linux (`make`).
-
-**Also fixed:** Everyone Ignores You and Police Ignore You no longer let people spot you and start a fight
-(justAnameIG's #207), and Auto Repair no longer makes the phone and hand jump in a parked car (TimxSan's #186).
-
-## New in 0.12.0
-
-- **Training Levels** (Player > Jason & Lucia): strength, cardio and focus for Jason and Lucia, with locks, Max Out
-  Training, and max health and stamina that follow the level. From Daniel210191's #134, codeApe-7's #160 and Syarx's
-  #100; asked for by EgoHeroic (#168).
-- **Spooner:** place objects, vehicles and peds from a free camera, with an object browser and full controller
-  support. By [Kyuhl](https://github.com/Kyuhl) (#106).
-- **Sandbox:** 24 toys for the world around you: Tornado, Black Hole, Vehicle Gun, Super Punch, Ground Slam and more.
-  By [Gamen0ut](https://github.com/Gamen0ut) (#174), asked for by Randomx6hype (#126).
-- **Spawn by Hash:** any vehicle, ped, object, clothing piece, part or weapon by its hash or name; Ctrl+V pastes into
-  every text box (Gamen0ut's #121).
-- **Every piece NPCs wear, in the Wardrobe:** 10,001 pieces (police, SWAT and military gear, novelty masks, animal
-  costumes), masks that stay on, and outfits that keep everything worn. Peds in 27 categories.
-- **Restore Character (Failsafe):** a restore point that brings back an invisible Jason or Lucia when nothing else does
-  (#149, discussion #140).
-- **Swap Character**, and no more getting stuck as the other lead after Match Body.
-- **BuckMe money you can spend** (#53): from realKarasu's #98 and Størm's #125.
-- **Reset Kerosene:** every setting, and both characters, back as they were (#101).
-- **No more walking on the spot** in the Spooner, the freecam, Ghost Observer and Noclip.
+- **Customize Weapons:** every part, finish, color and camo the game has, on 85 guns, with what each does to Handling,
+  Accuracy and Range, and the 639 Game Builds the game gives its own guns. **Saved Weapons** and **Saved Loadouts**,
+  200 each, 1:1. **No Spread** and **No Recoil** with spread and bloom sliders (Gamen0ut, #242).
+- **Every weapon in the game:** 130 from its own item catalog, by category or maker, and all 130 **Unique Variants**
+  (The Silver 1922, Raul's 1922, FIB SM-69...).
+- **Item Spawner:** any of 1,627 items (every STAKS card, treasure, magazine and story item), with **Missing Only** for
+  what you missed (king-linxi, #17).
+- **Search All** (**/** on any page) and **Favorites** (**=** on any row): the whole menu by name as you type, and your
+  own shortlist of options, pages and things.
+- **Vehicle Pictures:** each vehicle's own picture from the game beside the menu, read from your game's files.
+- **Fix Game Weather** (EXP): the season follows your story out of winter on 1.0.2.1, and weather a mission left behind
+  lets go.
+- RB + Left no longer puts you in cover, text boxes type like text boxes, and ViceHook 0.10.1 is in both zips.
 
 Every change, with credits, is in the [changelog](CHANGELOG.md).
 
@@ -174,8 +50,8 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 
 1. Download the zip for your build (the table at the top) from [kerosene.gg/download](https://kerosene.gg/download/).
 2. Extract it and double-click **`install.bat`**: **[1]** finds your game, or **[2]** drag in your emulator's .exe
-   ([which one?](#which-exe-do-i-drag-in)). It backs up what it replaces, needs no admin rights and nothing from the
-   internet.
+   (`victory.exe`, `darner.exe`, `larp.exe`, `vodka.exe`... not a launcher). It backs up what it replaces and needs no
+   admin rights.
 3. Start the game and press the menu key:
 
 | Emulator | Menu key |
@@ -186,52 +62,13 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 | Nerr | **F5** |
 | Any, on a pad | **RB + d-pad left** (R1 + left) |
 
-### Which .exe do I drag in?
+**Updating:** close the game and run **`update.bat`** (in the zip and in your `Kerosene` folder). It keeps your settings
+and saves. **Linux (Wine, Proton, Steam Deck):** the same zips; run **`bash install.sh`** and later **`bash update.sh`**.
 
-**1. Find it.** Start the game, press **Ctrl+Shift+Esc**, go to **Details** and find your emulator's .exe (the table
-below says which one).
-
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/5c43d157-2083-472a-81ad-18f623a956c4" alt="Task Manager's Details tab with larp.exe selected" width="100%">
-</p>
-
-**2. Open its folder.** Right-click it and pick **Open file location**: a folder opens with the .exe selected. Leave
-that folder open and close the game.
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/2d5fd303-1e26-4acd-b3f0-8b48de2f9c75" alt="Right-click larp.exe, Open file location: its folder opens with larp.exe selected" width="100%">
-</p>
-
-**3. Drag it in.** Run `install.bat`, press **2**, drag that .exe onto the window and press **Enter**.
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/3d3e0033-87cf-4ef2-8147-54eb56b41ba0" alt="install.bat: press 2, drag larp.exe in, press Enter" width="100%">
-</p>
-
-| Your build | Drag in | Zip |
-|---|---|---|
-| larp (CNF), GIMZZY's build, larp-amd, LarpCity, Nerr | `larp.exe` | larp |
-| Vodka | `vodka.exe` | larp |
-| bandaid | `bandaid.exe` | larp |
-| MiniXS | `MiniXS.exe` | larp |
-| VIctory | `victory.exe` | victory-darner |
-| foxhound | `foxhound.exe` | victory-darner |
-| Ocean Drive | `OceanDrive.exe` | victory-darner |
-| darner | `darner.exe` | victory-darner |
-
-Not a launcher (`vodka-launcher.exe`, `larp-launcher.exe`, `Nerr Launcher.exe`) and not the game's own .exe.
-
-**Updating:** close the game and double-click **`update.bat`** (in the zip and in your `Kerosene` folder). It finds
-every copy, checks the download against the release's SHA-256 list and keeps your settings. Installing by hand, per
-emulator, uninstalling and troubleshooting: [release/INSTALL.txt](release/INSTALL.txt) (larp and its forks:
+Installing by hand, which .exe to drag in, Linux details and troubleshooting: the
+[docs](https://kerosene.gg/docs/#install), or [release/INSTALL.txt](release/INSTALL.txt) (larp and its forks:
 [release/INSTALL-larp.txt](release/INSTALL-larp.txt)), also in each zip. Keep only **one** copy of Kerosene in the mods
 folder.
-
-**Linux (Wine, Proton, Steam Deck):** the same two zips. Extract yours, open a terminal there and run
-**`bash install.sh`** (and later **`bash update.sh`**): it finds the layer's folder in your Wine prefixes and asks
-first, like install.bat. Menu black on Wayland? Play borderless (Alt+Enter) or add `PROTON_ENABLE_WAYLAND=1` to the
-launch options. Under Gamescope Kerosene sets Wine's `UseTakeFocus=N` itself (restart once). The Linux section of
-INSTALL.txt has the rest.
 
 ## Features
 
@@ -267,7 +104,7 @@ INSTALL.txt has the rest.
   (50 options and pages of your own, and lists of your favorite vehicles, peds, weapons, items, places and animations), Remember Options, Key Bindings, hotkeys on keyboard or pad, 9 languages,
   custom themes, addons, Reset Kerosene (settings and characters back to how they were)
 
-Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md).
+Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md) and on [kerosene.gg](https://kerosene.gg/#status).
 
 **Badges:** no badge = checked in the game; **EXP** = built on natives not yet confirmed in game (Settings >
 Experimental Options locks them); **N/A** = no native for it in 1.0.2.1 yet (the row names the alternative).
@@ -275,12 +112,10 @@ Experimental Options locks them); **N/A** = no native for it in 1.0.2.1 yet (the
 
 ## Languages
 
-English (default), 简体中文 (by [xuanwoa](https://github.com/xuanwoa); 0.12.0's additions by
-[ReSerendipity](https://github.com/ReSerendipity)), Français, Deutsch, Polski (by
-[An0th3r](https://github.com/An0th3r)), Español (Latinoamérica), Português (Brasil), Русский and Türkçe: **Settings >
-Language**, then reload the plugins (saved as `language=fr-FR` and so on in `Kerosene\settings.ini`). Clothing,
-vehicle and weapon names are the game's own in each of its languages; anything not translated yet shows in English. To
-translate: [docs/TRANSLATING.md](docs/TRANSLATING.md).
+English, 简体中文, Français, Deutsch, Polski, Español (Latinoamérica), Português (Brasil), Русский and Türkçe:
+**Settings > Language**, then reload the plugins. Clothing, vehicle, weapon and item names are the game's own in each
+language; anything not translated yet (0.13.0's new rows, for now) shows in English. To translate:
+[docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Controls
 
@@ -289,45 +124,34 @@ translate: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 | Open / close | F7 / F6 / F4 / F5 (see Install)* | RB + d-pad left (R1 + left)* |
 | Move / change value | Arrows (or Num 8 2 4 6) | d-pad |
 | Select / Back | Enter (Num 5) / Backspace or - (Num 0) | A / B (cross / circle) |
-| Search All / add or take off a favorite | / (any page) / = (any row; on a page's row, the page) | Main Menu > Search All / Favorites > Add Favorite |
-| Add the page you're on to Favorites | Shift+= | Favorites > Add Favorite, Right on the page's row |
-| Move a favorite | Shift+Up / Shift+Down on Favorites | Favorites > Organize Favorites |
-| In a text box | hold Backspace to keep deleting; arrows, Home / End move the caret; Ctrl+Backspace a word; Ctrl+A / C / X / V | |
-| Ghost Observer / Noclip / First Person / Clean recording | F9 / F11 / F5 / F8 under VIctory* | two buttons you pick* |
-| Any row of the menu (Key Bindings) | a key or combination you pick | two buttons you pick |
+| Search All / Favorites | / on any page / = on any row (Shift+= the page) | Main Menu > Search All / Favorites > Add Favorite |
 | Noclip, freecam | WASD, Space/E up, Ctrl/Q down, Shift fast, Alt slow | sticks, triggers |
-| Spooner Mode on / off | F6 (F12 under darner, Home under larp, End under Nerr, F9 under MiniXS, F1 under Vodka)* | two buttons you pick* |
-| In Spooner Mode | WASD, Space/E up, Q down, mouse look; left click select (hold to drag), right click deselect, wheel nearer / farther, Shift / Alt / Ctrl + wheel turn; G ground, F freeze, R level, C copy, V spawn again, T attach, Delete, Tab object browser. Change them on Spooner > Controls | left stick fly, right stick look, LT / RT down / up, A select (hold to drag), B deselect, LB / RB turn (hold + right stick: rotate freely), d-pad up / down nearer / farther, X ground, Start freeze, R3 level, d-pad left copy, d-pad right attach, View twice delete, Y object browser, L3 fast |
+| Hotkeys and Key Bindings | keys you pick* | two buttons you pick* |
 
-\* Change them in **Settings > Hotkeys** (press a row, then the key, or hold one pad button and press another; Esc
-gives it no key). The automatic keys avoid each emulator's own; the full list is in
-[release/INSTALL.txt](release/INSTALL.txt). Xbox, PlayStation and Switch Pro pads work over USB or Bluetooth with nothing
-to install, and WASD still drives while the menu is open.
+\* Change them in **Settings > Hotkeys**. The automatic keys avoid each emulator's own; the full list, and the
+Spooner's controls, are in the [docs](https://kerosene.gg/docs/#hotkeys). Xbox, PlayStation and Switch Pro pads work
+over USB or Bluetooth with nothing to install, and WASD still drives while the menu is open.
 
 ## Addons
 
-Other plugins can add pages under **Addons**: drop the addon's `.asi` next to `Kerosene.asi`. Each can be switched off
-in Settings > Advanced > Addon Settings, and one that keeps crashing is switched off for you. Only install addons you
-trust. Making one takes a single C header and two functions: [docs/ADDONS.md](docs/ADDONS.md) and the examples in
-`examples\` (addon API by [NaVAWU](https://github.com/NaVAWU), [pull request #30](https://github.com/ACDevkit/Kerosene/pull/30)).
-Since 0.12.1 (addon API 1.2) an addon can also spawn vehicles, peds and props through Kerosene's own spawner (by
-[Kyuhl](https://github.com/Kyuhl), [pull request #102](https://github.com/ACDevkit/Kerosene/pull/102)).
+Other plugins can add pages under **Addons**, and since addon API 1.2 spawn vehicles, peds and props through Kerosene:
+drop the addon's `.asi` next to `Kerosene.asi`. Only install addons you trust. Making one takes a single C header and
+two functions: [docs/ADDONS.md](docs/ADDONS.md) and `examples\` (addon API by [NaVAWU](https://github.com/NaVAWU), #30;
+spawning by [Kyuhl](https://github.com/Kyuhl), #102).
 
 ## Known limits (alpha)
 
-Playing a single animation clip and skipping a mission have no native in 1.0.2.1 yet. While
-you play as another model the story can't find Jason or Lucia (use Wear Their Look instead). Cash is for build 1.0.2.1
-only. The full list, with reasons: [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
+Playing a single animation clip and skipping a mission have no native in 1.0.2.1 yet. While you play as another model
+the story can't find Jason or Lucia (use Wear Their Look instead). Cash is for build 1.0.2.1 only. The full list, with
+reasons: [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 
 ## Building from source
 
 Install Visual Studio 2022+ (or the Build Tools) with **Desktop development with C++** and double-click `build.bat`: it
-writes `build\Kerosene.asi`. `release.bat` also makes the two zips and their SHA-256 list in `dist\`. `build.bat lab`
-(or `build_lab.cmd`) builds in the developer lab (`lab.run` commands); release builds never have it. Every build carries
-its version info (Properties > Details), made from `src/version.h`. On Linux (or macOS), `make` builds the same
-`Kerosene.asi` into `build-linux/` with clang-cl and Microsoft's runtime and SDK from
-[xwin](https://github.com/Jake-Shadle/xwin) (`make LAB=1` for the lab; from saucecode's #118). Details, the code layout
-and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
+writes `build\Kerosene.asi` (the ViceHook SDK ships in `sdk\vicehook`). `release.bat` makes the two zips and their
+SHA-256 list in `dist\`. On Linux or macOS, `make` builds the same `Kerosene.asi` with clang-cl and
+[xwin](https://github.com/Jake-Shadle/xwin) (saucecode's #118). Details, the code layout and the research notes:
+[docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Credits
 
@@ -338,91 +162,12 @@ and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
   Pictures' reader of the game's texture store (`src/ttpf.cpp` is a C++ port), with Microsoft's
   [silicon-rans](https://github.com/microsoft/silicon-rans) (MIT) rANS tables. [GTA VI Landmarks Data](https://map.gtadb.org) (CC BY 4.0) by gtadb.org and contributors: the positions in
   `locations.txt` (reformatted, regions and categories added).
-- Code and pull requests: [xuanwoa](https://github.com/xuanwoa) (#15, the translation system and Chinese),
-  [ReSerendipity](https://github.com/ReSerendipity) (#189, the Chinese for everything 0.12.0 added; #223, the game's
-  purchase transaction for adding items, which the Item Spawner gives through),
-  [badswine](https://github.com/badswine) (#131, the game's transaction takes any item), [Maxello1](https://github.com/Maxello1)
-  (#122, the add request that fits a part into a slot that holds one already),
-  [kipavy](https://github.com/kipavy) (#221, the picture card beside the menu: where it sits and its frame),
-  [afkarxyz](https://github.com/afkarxyz) (#151, pictures for every vehicle),
-  [An0th3r](https://github.com/An0th3r) (#141, Polish),
-  [selebate](https://github.com/selebate) (#29, Aim Assist),
-  [herabel](https://github.com/herabel) (#42, the Linux installer and its Wine prefix search),
-  [saucecode](https://github.com/saucecode) (#118, building Kerosene on Linux),
-  [wangziyi12939](https://github.com/wangziyi12939) (#15, CJK wrapping), [NaVAWU](https://github.com/NaVAWU) (#30, addons),
-  [woxa99](https://github.com/woxa99) (#20, Vodka, Play as Nearest NPC, Saved Character Looks, Add Cash from $0),
-  [Gamen0ut](https://github.com/Gamen0ut) (#54-#59, #62, #67, #70-#72, #109, #121: fuel and keys, Criminal Profile, Focus,
-  Relationship, Wanted Level, locks, Remember Options, Heat, Super Jump, Police Siren, Grip, Vehicle Jump, Key Bindings;
-  #114: Heat during a chase; #133: the game's part lists behind the Mod Shop; #121: Ctrl+V pastes; #174: the Sandbox; #138: Super Jump's Explosive Landing; #120: Remove All Ammo through the ammo records; #242: No Spread and No Recoil, their translations and the recoil research;
-  #236: the purchase transaction filling the pockets slot, the proof the Item Spawner needed; #200 and #202: a menu
-  search and text boxes that keep deleting while Backspace is held, the same ideas as Search All's and the text boxes'),
-  [Daniel210191](https://github.com/Daniel210191) (#134, Training Levels),
-  [TRYINGTHINGSYO](https://github.com/TRYINGTHINGSYO) (#161, No Vehicle Ejection) and [menger288](https://github.com/menger288)
-  (#107, the same idea first),
-  [realKarasu](https://github.com/realKarasu) (#98, BuckMe paid in through the game's own transaction) and
-  [AC-Storm-YT](https://github.com/AC-Storm-YT) (#125, the same transaction's call details; reported in #53 by
-  [fulltunn101](https://github.com/fulltunn101), with Dantasstic's report and Nihtmaere's Kerosene-VN notes),
-  [codeApe-7](https://github.com/codeApe-7) (#160, max health and stamina and the reward per training level),
-  [fraustiz](https://github.com/fraustiz) (#128, Full Upgrade and the part lists' method),
-  [SixEyedVixen](https://github.com/SixEyedVixen) (#68, health regeneration and armour),
-  [nathanielpj90-ctrl](https://github.com/nathanielpj90-ctrl) (#116, #117: the Wear Their Look stutter's diagnosis and first fix,
-  and the nail job that kept Restore from finishing), [GoodSmarts](https://github.com/GoodSmarts) (#124, no guard after a
-  look of your own model), [Syarx](https://github.com/Syarx) (#66, fewer system calls per wardrobe read and Wardrobe > Body
-  Layers; #100, the muscle and weight attributes and their setter behind Training Levels; #85, Clear Wanted Level ending
-  the chase and the heat),
-  [DeVerino-DVR](https://github.com/DeVerino-DVR) (#47: why the menu blacked out the game, and the fix),
-  [akarakalp](https://github.com/akarakalp) (#94, #92, #51, #111, #112: Auto Drive, hotkeys, Turkish, Density None,
-  deleting a vehicle), [urattems](https://github.com/urattems)
-  (#80, French), Guilherme (#73, Brazilian Portuguese), [lixiangwuxian](https://github.com/lixiangwuxian) (#35,
-  Criminal Profile), [Kyuhl](https://github.com/Kyuhl) (#48, Reveal Map; #106, the Spooner and the object create behind it and Spawn by Hash; #102, spawning for addons), [Marek-Codex](https://github.com/Marek-Codex)
-  (#49, #23: larp keys, Vehicle Mods), [lemonteaau](https://github.com/lemonteaau) (#16, No Ragdoll; #103, Favorites' All Switches On / Off),
-  [dschmidt10](https://github.com/dschmidt10) (#26, Character Looks), [nvianin](https://github.com/nvianin) (#1, wardrobe
-  for any ped), [arcalone](https://github.com/arcalone) (#13, Take Off Everything).
-- Reports and ideas: [king-linxi](https://github.com/king-linxi) (#17, the Item Spawner, collectibles and unique weapon
-  variants; on Discord 3060ti), [Lenny4250gh](https://github.com/Lenny4250gh) (#147, a search bar: Search All),
-  [wy2503240700-source](https://github.com/wy2503240700-source) (#195, No Spread and GTA V-style gunplay) and
-  [sshihabb007](https://github.com/sshihabb007) (#214, No Recoil), HassanHitman88 (Discord: weapon attachments and
-  upgrades, Customize Weapons), [HACKDATESECK](https://github.com/HACKDATESECK) (#182, #183) and
-  [manyuedefuyun](https://github.com/manyuedefuyun) (#185): vehicle pictures,
-  [EgoHeroic](https://github.com/EgoHeroic) (#168, strength, stamina and focus levels),
-  [To0wnn](https://github.com/To0wnn) (#38, Gamescope: UseTakeFocus and the overlay's last picture),
-  [justAnameIG](https://github.com/justAnameIG) (#207, Everyone Ignores You) and [TimxSan](https://github.com/TimxSan)
-  (#186, Auto Repair in a parked car),
-  [CashKhonshu](https://github.com/CashKhonshu) and [ai-joe-git](https://github.com/ai-joe-git) (#22, the menu on
-  Wayland), [progsunc](https://github.com/progsunc) (#87, niri),
-  [Randomx6hype](https://github.com/Randomx6hype) (#126, the Sandbox's toys and Explosive Landing),
-  [BrianFinch-1](https://github.com/BrianFinch-1) (#75), [Shametal](https://github.com/Shametal) (#25),
-  [IAmZT90](https://github.com/IAmZT90) (#76), [xiaomingwa](https://github.com/xiaomingwa) (#89),
-  [kleokaye-del](https://github.com/kleokaye-del) (#40), [0x4D6174](https://github.com/0x4D6174) and
-  [joe85](https://github.com/joe85) (#41), [gtxyy](https://github.com/gtxyy) (#77, #78), [ryleymcc](https://github.com/ryleymcc)
-  (#52), [lol9h](https://github.com/lol9h) (#47), [SgtBlade](https://github.com/SgtBlade) and
-  [BlueRigby](https://github.com/BlueRigby) (#61), [PizzaTimeLOL](https://github.com/PizzaTimeLOL) (#135),
-  [fentmonster](https://github.com/fentmonster) (#108), TreehunterAPP (Discord), TheAngryPenguin (the NPC gear, masks and
-  costumes in the Wardrobe, and masks lost from outfits), [drako3333](https://github.com/drako3333) (#149) and
-  [j4n3dyn4m1t3](https://github.com/j4n3dyn4m1t3) (discussion #140): invisible Jason and Lucia after Wear Their Look,
-  [tomycrosound](https://github.com/tomycrosound) (#101, Reset Kerosene), a
-  Fluxer community user (the Reload Plugins key), [Eisbrecher17](https://github.com/Eisbrecher17),
-  [olegend965](https://github.com/olegend965) and [BryanHf2](https://github.com/BryanHf2) (#119),
-  [Gage97022751](https://github.com/Gage97022751) (#123), [kellne](https://github.com/kellne) (#86, vehicle tuning and
-  versions), [Maksim1235678901](https://github.com/Maksim1235678901) (#130, Auto Repair and turrets; #172, the Hotkeys NEW dot).
-- Research (no code taken unless noted): [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor)
-  (GPL-3.0-or-later, used with permission; KLVS and Z-ROX's research) for Body Shape; SixNG by holdmysocks (body-control
-  names); the [Protagonist Swap Mod](https://github.com/Sweet-Victory/protagonist-swap-mod) by Sweet-Victory; VISE by
-  letilav0 and [KillianG/gta6-mod-sdk](https://github.com/KillianG/gta6-mod-sdk) (MIT); [VIper](https://github.com/viper-community/viper);
-  [DurtyFree's GTA VI data dumps](https://github.com/DurtyFree/gta-vi-data-dumps) (also the check that all 327 vehicles are listed,
-  the ped categories, and the field names that opened up the game's weapon data for Game Builds and About This Weapon);
-  worldsmith by worldsmithh (also the idea of switching
-  each layer of the body off and on and its list of the pubic hair items, behind Wardrobe > Body Layers, via #66);
-  for Fix Game Weather, [lowbit's ps5-gta6-weather](https://github.com/lowbit/ps5-gta6-weather) (GPL-3.0), VI-Patch by
-  ZiZc3, TaPiOn- and idarius (the story points of each season), [larp-weather-fix](https://github.com/sov87/larp-weather-fix)
-  by sov87 / maxdoorman (GPL-3.0-or-later) and larp's own weather fix;
-  [first-person-native](https://github.com/ChuangHoward902/first-person-native) (MIT); [openrage](https://github.com/ragetools/openrage)
-  (MIT); [oakboat/gta6master](https://github.com/oakboat/gta6master) (MIT); and the emulators' own sources (LarpCity,
-  larp-amd, MiniXS, Vodka, larp-dilih, foxhound, kilo-nvidia, darner, Ocean Drive).
+- Everyone who sent code, research, translations and reports, and the research Kerosene builds on:
+  **[docs/CREDITS.md](docs/CREDITS.md)**. Thank you.
 
-Each finding was checked against the game exe, and Kerosene's code is its own; `release\THIRD-PARTY.txt` has the
-details and licences. Not affiliated with Rockstar Games or Take-Two. Story mode only; Kerosene never touches online
-play. This repository contains no game files: the scripts in `tools/` read your own copy.
+`release\THIRD-PARTY.txt` has the details and licences. Not affiliated with Rockstar Games or Take-Two. Story mode
+only; Kerosene never touches online play. This repository contains no game files: the scripts in `tools/` read your own
+copy.
 
 ## Licence
 
