@@ -213,6 +213,10 @@ int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* r
 // engine builds and submits its own transaction, with its own item and destination checks, under the inventory lock.
 // 0 queued; 1 refused; -1 not this build / unavailable; -3 the simulator; 4 a fault inside.
 int addItemAt(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t slot, int quantity = 1);
+// 0.13.0: the owners the game's slot search offers for `item` in slots of type `slot` (0: any), as the inventory records
+// write their GUIDs, and how many more each takes. How many were written (up to max); -1 not usable here.
+struct SlotOwner { uint64_t guid[2]; uint32_t slot; int64_t fits; };
+int slotOwners(const Ped& who, uint32_t item, uint32_t slot, SlotOwner* out, int max);
 // Vehicle mod parts read through the game's own code (vehmods.cpp): research for the lab command `vmod`.
 namespace vmods {
 struct Info { uint64_t entity = 0, vehicle = 0; uint32_t ecs = 0; uint64_t comp = 0, compC1E = 0; };

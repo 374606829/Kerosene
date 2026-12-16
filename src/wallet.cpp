@@ -784,6 +784,36 @@ int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* r
 // transaction (its usual item and destination checks). Every RVA is checked against the game's bytes first; the
 // inventory's mutex is held around it, as the engine does. Used where the slot search offers no slot of the gun's own.
 namespace {
+int slotOwners(const Ped& who, uint32_t item, uint32_t slotType, SlotOwner* out, int max) {
+    if (g_faulted || !check()) return -1;
+    Purse p;
+    if (!guardedPurse(who, &p) || !p.query) return -1;
+    int n = 0;
+    __try {
+        if (!reinterpret_cast<ReadyFn>(g_base + kReadyRva)(p.id, p.storage)) return -1;
+        SlotList slots;
+        slots.capacity = 4;
+        slots.count = 0;
+        slots.data = slots.own;
+        const bool found = reinterpret_cast<FindSlotsFn>(g_base + kFindSlotsRva)(p.query, item, 1, &slots, nullptr, nullptr) != 0;
+        for (uint32_t k = 0; found && slots.data && k < slots.count && k < 256 && n < max; ++k) {
+            const uint8_t* slot = slots.data + k * kSlotSize;
+            const uint32_t id = *reinterpret_cast<const uint32_t*>(slot + 0x30);
+            if (!id || (slotType && id != slotType)) continue;
+            uint64_t owner[2];
+            memcpy(owner, slot, 16);
+            out[n].guid[0] = swapWords(owner[0]);
+            out[n].guid[1] = swapWords(owner[1]);
+            out[n].slot = id;
+            out[n].fits = *reinterpret_cast<const int64_t*>(slot + 0x20);
+            ++n;
+        }
+        if (slots.data && slots.data != slots.own) reinterpret_cast<FreeFn>(g_base + kFreeRva)(slots.data);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return -1;
+    }
+    return n;
+}
 struct AddRequestFields {
     uint32_t reason = 0xE4DF46D5u;  // joaat("default")
     uint32_t reserved[6] = {};
@@ -889,6 +919,7 @@ Result creditBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 Result topUpBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 int addItems(const Ped&, const uint32_t*, int, int*, int*) { return -3; }
 int addItemAt(const Ped&, uint32_t, const uint64_t*, uint32_t, int) { return -3; }
+int slotOwners(const Ped&, uint32_t, uint32_t, SlotOwner*, int) { return -1; }
 #endif
 
 }  // namespace wallet
