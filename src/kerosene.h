@@ -209,6 +209,12 @@ Result topUpBank(int64_t target, int64_t* before = nullptr, int64_t* after = nul
 // Wardrobe; wallet.cpp addItems). 0 committed, 1 not ready, 2 no transaction, 3 nothing to commit, 4 fault.
 int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* refused);
 }  // namespace wallet
+// 0.13.0 (weapon customization): one item into a slot of one owned item, through the same transaction: of the slots the
+// game's own slot search offers for it, the one whose owner is `parent` (a gun's GUID) and, when given, of type `slot`.
+// Each slot offered is logged ("wallet: slot"). 0 committed; 5 no such slot offered (*offered: how many were); the rest
+// as addItems (-3 the simulator, -1 the build check or a fault, -2 no inventory, 1 not ready, 2 no transaction, 3 not
+// committed, 4 a fault inside).
+int addItemTo(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t slot, int* offered = nullptr);
 // The game's add-item request with the parent and slot named (Maxello1's pull request #122, the Stash Bag example): the
 // engine builds and submits its own transaction, with its own item and destination checks, under the inventory lock.
 // 0 queued; 1 refused; -1 not this build / unavailable; -3 the simulator; 4 a fault inside.
