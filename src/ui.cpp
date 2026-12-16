@@ -2394,6 +2394,23 @@ void edges(float x, float y, float w, float bh) {
 }
 }  // namespace xmas
 
+    const float menuAlpha = g_alpha;
+    const float cw = w * 1.04f, gap = PX(14.f + th::BorderPx);
+    float cx = x + w + gap;
+    if (cx + cw > 0.995f) cx = x - gap - cw;
+    cx = SnapX(cx);
+    const float padX = PX(14), padY = PY(12);
+            rect(cx - g, top - gy, cw + g * 2.f, ch + gy * 2.f, WithA(th::Glow, uint32_t(ga * g_alpha / 5.f)));
+    hgrad(cx, top, cw, PY(2), acc, acc2);
+    if (th::BorderPx > 0.f && (th::Border & 0xFF)) {
+        const float bx = PX(th::BorderPx), by = PY(th::BorderPx);
+        const uint32_t bc = WithA(th::Border, uint32_t(float(th::Border & 0xFF) * g_alpha));
+        rect(cx - bx, top - by, cw + bx * 2.f, by, bc);
+        rect(cx - bx, top, bx, ch, bc);
+        rect(cx + cw, top, bx, ch, bc);
+    }
+    g_alpha = menuAlpha;
+}
 void drawMenu() {
     if (g_nav.empty()) return;
     ensureTheme();
