@@ -716,6 +716,8 @@ Result topUpBank(int64_t target, int64_t* beforeOut, int64_t* afterOut) {
 }
 
 // ---- Items through the game's own transaction builder ----------------------------------------------------------------
+// From ReSerendipity's pull request #223 (Add All to Wardrobe), as Gamen0ut's #236 (Fill Consumables) carries it,
+// unchanged; 0.13.0's Item Spawner gives through it too. Whichever lands first, the other drops its copy.
 // A shop purchase is a transaction: research/cash/NOTES.md traced one debiting the wallet and adding a worn wardrobe
 // piece through the transaction natives. 0.12.0 already builds a transaction for BuckMe (guardedBankPay); this is that
 // builder with the items as its changes and no cash change, so pieces come in the way the game books a purchase instead
@@ -777,13 +779,14 @@ int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* r
         if (kept) *kept = added;
         if (refused) *refused = missed;
         return transaction != none ? 0 : 3;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 4;
     }
 }
-// ---- addItemAt (0.13.0): Maxello1's add request (pull request #122, examples/stash-bag-addon), carried with credit ----
-// The build's add-item request takes a parent GUID and a slot; the engine builds and submits its own inventory
-// transaction (its usual item and destination checks). Every RVA is checked against the game's bytes first; the
-// inventory's mutex is held around it, as the engine does. Used where the slot search offers no slot of the gun's own.
-namespace {
+
+// A GUID as the inventory records hold it and as the slot search writes its owners: the same four 32-bit words, each
+// 64-bit half with its two words the other way round (in game, 16 Dec: the Duke 1922 asked for as 0000000080000000
+// E7577BA440D8AFD4 was offered as 8000000000000000 40D8AFD4E7577BA4).
 static uint64_t swapWords(uint64_t v) { return (v << 32) | (v >> 32); }
 int addItemTo(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t slotType, int* offered) {
     if (offered) *offered = 0;
@@ -852,6 +855,7 @@ int addItemTo(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t 
         return 4;
     }
 }
+
 int slotOwners(const Ped& who, uint32_t item, uint32_t slotType, SlotOwner* out, int max) {
     if (g_faulted || !check()) return -1;
     Purse p;
@@ -882,6 +886,12 @@ int slotOwners(const Ped& who, uint32_t item, uint32_t slotType, SlotOwner* out,
     }
     return n;
 }
+
+// ---- addItemAt (0.13.0): Maxello1's add request (pull request #122, examples/stash-bag-addon), carried with credit ----
+// The build's add-item request takes a parent GUID and a slot; the engine builds and submits its own inventory
+// transaction (its usual item and destination checks). Every RVA is checked against the game's bytes first; the
+// inventory's mutex is held around it, as the engine does. Used where the slot search offers no slot of the gun's own.
+namespace {
 struct AddRequestFields {
     uint32_t reason = 0xE4DF46D5u;  // joaat("default")
     uint32_t reserved[6] = {};
@@ -969,6 +979,7 @@ int addItemAt(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t 
               (unsigned long long)parent[0], (unsigned long long)parent[1], r == 0 ? "queued" : r == 1 ? "refused" : r == 4 ? "fault" : "unavailable");
     return r;
 }
+
 #else  // the simulator, and builds that aren't MSVC: nothing to call
 bool supported(std::string* why) {
     if (why) *why = "needs the MSVC build on Windows";

@@ -145,3 +145,6 @@ Not fake mouse input: the look input (camera node +0xA70) and the raw stick stay
   Spread zeroes +0x24 and +0x50 of the held weapon's stats; on and off both checked on the Duke 556. Both keep the
   values they replace and put them back when turned off and when Kerosene unloads (DllMain): without the unload step
   a reload with No Spread on left the Duke at 0 / 0 with nothing kept to restore it.
+
+This section is Gamen0ut's research from pull request #242 (2026-12-16), carried as he wrote it. 0.13.0 also
+scales +0x54 / +0x58 / +0x5C (Gunplay: Bloom While Firing, Bloom per Shot, Bloom Recovery) from the same block.

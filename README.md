@@ -1,4 +1,4 @@
-# Kerosene v0.12.1-alpha
+# Kerosene v0.13.0-alpha
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/eb4a60bf-39e7-4843-a749-6da4acd803c0" alt="Kerosene.gg" width="55%">
@@ -27,6 +27,70 @@ built on the **ViceHook** SDK. Offline only.
 | **larp** (CNF) and its forks: GIMZZY's build, **larp-amd**, **Nerr**, **MiniXS**, LarpCity, **bandaid**; also **Vodka** | `Kerosene-<version>-larp.zip` from [kerosene.gg/download](https://kerosene.gg/download/) |
 
 Not sure? Download either one and run `install.bat`: it finds your game and tells you if it's the wrong zip.
+
+## New in 0.13.0
+
+**Customize Weapons** (Weapons > Customize Weapons). Every part, finish, color and camo the game has, on the guns Jason
+and Lucia own, fitted the way the game's shop fits them: 85 weapons, each slot a list (Magazine, Muzzle, Optic, Light /
+Laser, Barrel, Stock, Grip, Foregrip, Trigger, Frame...) in the game's own names, with what each part does to Handling,
+Accuracy and Range; press Enter and the part is on the gun in your hands at once (works in game). Finishes region by
+region: every color, coating, wood stain, camo and pattern. Stock, Best Handling, Best Accuracy, Best Range and Random
+setups, **Search Weapons** to find any gun as you type, the 639 **Game Builds** the game itself gives its guns, and
+**About This Weapon** (class, caliber, magazine, damage, range, the shop's bars). **Saved Weapons** and **Saved
+Loadouts** keep up to 200 each, 1:1 like Saved Vehicles: the weapons and every part and finish on them.
+**No Spread** and **No Recoil** by Gamen0ut (#242) are there too, with Spread and Bloom sliders from his research. Asked for by HassanHitman88 (Discord), wy2503240700-source (#195) and
+sshihabb007 (#214).
+
+**Vehicle Pictures.** Scroll the Vehicle Spawner (or search, or Favorites) and each vehicle's own picture from the game
+shows beside the menu: the picture edge to edge, its name big in Pricedown, its category and spawn code as tags. Nothing
+is shipped, downloaded or saved: Kerosene reads that one picture from your game's own files and decodes it in memory as
+you scroll. 278 of the 327 vehicles have one. Settings > Appearance > Picture Previews turns it off. The card's place and
+frame are kipavy's (#221); asked for by HACKDATESECK (#182) and manyuedefuyun (#185), with afkarxyz's picture packs (#151) first.
+
+**Search All.** The first row of the Main Menu, or **/** on any page: type, and the whole menu answers as you type
+(Lenny4250gh's #147).
+Every option and page by name (in your language or English), plus vehicles, peds, weapons, places and animations by
+name. Up / Down move through the results while you type, Enter uses one right there (a switch flips, an action runs, a
+vehicle spawns, a page opens), and Right takes you to it in the menu. Look In narrows it down; your last searches are
+listed.
+
+**Favorites.** Press **=** on any row, or on the row that opens a page, and it's on Favorites, the second row of the
+Main Menu: up to 50 of your own options and pages, working right there. On any page, **Shift+=** adds the page you're
+on, however deep it is. = on a vehicle, ped, weapon, item, place or animation (in its category, a search or Search All)
+puts the thing itself in a list of its kind on Favorites, where Enter spawns, gives, teleports or plays it as its own
+page does. All Switches On / Off flips every favorite switch at once. Organize them (or Shift+Up / Shift+Down),
+rename them, take them off with = again. Both have hotkeys of their own in Settings > Hotkeys.
+
+**Text boxes type like text boxes.** Hold Backspace and it keeps deleting; move the caret with the arrows, Home and
+End; Ctrl+Backspace takes a word, Ctrl+A / C / X / V select, copy, cut and paste; your keyboard layout's symbols and
+accents type. While you type, nothing else hears the keys: not the game, not Kerosene's hotkeys, not another mod such
+as MFG Unlocker (which Backspace used to open), and the Enter or Esc that closes a box doesn't reach the game either.
+
+**Every weapon in the game** (Weapons > Give Weapons). The list now comes from the game's own item catalog: 130
+weapons, 17 of them never listed before (a second H-AT, more Shovels and Binoculars, a nameless throwable and twelve
+hidden Unarmed-type items), the story versions, and the **Unique Variants** (EXP): all 130 one-of-a-kind weapons, the shop
+exclusives (The Silver 1922, Nightmare KZ-59), the story signatures and the ones named for who carries them (Raul's
+1922, FIB SM-69, Cursed Knife...). Browse 17 categories (Knives & Blades, Sports & Toys,
+Gadgets, Special Guns...) or **By Manufacturer**; each row shows the game's class, caliber, maker and description.
+
+**Item Spawner** (Spawner > Item Spawner, king-linxi's #17). Missed a card, a magazine, a treasure or a story item? Get it back without
+resetting your story or unlocking everything: 1,627 items from the game's own catalog, in your language, in 15
+categories (all 513 STAKS cards by who's on them, treasures and relics, magazines, books and movies, notes and photos,
+memberships, watches and valuables, story items, food, tools, hunting and more). Each shows whether you have it, each
+category how many of its items you have, and **Missing Only** leaves just what you missed. Search by name, give as many
+as you like, and the game's own collection counts what you're given as found (EXP). Only Jason and Lucia keep items.
+Items are booked the way a shop books a purchase, with no price: the method ReSerendipity (#223) and Gamen0ut (#236)
+found and proved, with badswine (#131), Maxello1 (#122), realKarasu (#98) and AC-Storm-YT (#125) before them. Thank you.
+
+**Controller combos stay the menu's.** RB + Left (or any pad combo you set) no longer reaches the game first, so
+opening the menu doesn't put you in cover; a button on its own still does what it does in the game.
+Settings > Hotkeys > Pad Combo Window sets how close together the two presses must be.
+
+**Fix Game Weather** (EXP, World > Time & Weather). The game's own weather on 1.0.2.1 gets stuck (Rockstar fixed it in
+1.0.2.2): every save stays in early winter, and a weather a mission sets stays for hours after it. Turn it on and, in
+free roam only, the season follows your story (or pick one of the eight seasons and keep it), weather a mission or
+script left behind goes back to the weather cycle, and the game's timed weather changes end when they should. Never
+during a mission, and never the weather you set yourself.
 
 ## New in 0.12.1
 
@@ -179,14 +243,15 @@ INSTALL.txt has the rest.
 - **Wardrobe:** the game's whole 6,311-piece catalog for Jason, Lucia and any ped, plus 10,001 NPC pieces (police,
   SWAT and military gear, novelty masks, animal costumes), outfits 1:1 that keep everything worn, Character Looks, Take
   Off Everything, Body Layers (EXP), Body Shape (EXP)
-- **Weapons:** every weapon by name, infinite ammo, Remove All Ammo, Aim Assist (silent aim), explosive / incendiary rounds, one-hit kills, Loadouts
-- **Vehicles:** all 327 models by their real names, every version and preset (police, taxi, lifeguard, special kits),
+- **Weapons:** every weapon in the game (130, from its own item catalog, by category or maker, with the 130 unique variants), Customize Weapons (every part, finish, color and camo, with stats, setups and the game's own builds), Saved Weapons (200, 1:1), No Spread and No Recoil with spread and bloom sliders, infinite ammo, Remove All Ammo, Aim Assist (silent aim), explosive / incendiary rounds, one-hit kills, Loadouts (200 saved, 1:1)
+- **Vehicles:** all 327 models by their real names with each one's own picture from the game, every version and preset (police, taxi, lifeguard, special kits),
   a Mod Shop with every slot and part, Wheels & Tires, Saved Vehicles (1:1, up to 200), Brake Power, repair and
   performance, custom paint, nitrous, Police Siren, Auto Drive, Grip, Vehicle Jump, fuel and keys, no trackers
 - **Spawner:** vehicles, peds and bodyguards that follow you and fight for you; Spawn by Hash: any vehicle, ped, object,
-  clothing piece, vehicle part, weapon or preset by its hash or name (Ctrl+V pastes)
+  clothing piece, vehicle part, weapon, preset or inventory item by its hash or name (Ctrl+V pastes); Item Spawner: 1,627
+  items (every STAKS card, treasure, magazine, book, membership, valuable and story item) into your inventory, Missing Only
 - **Teleport:** waypoint, undo, saved spots, 1,414 named places, coordinates; always lands on the ground
-- **World:** time and every weather type, Clear Area, Reveal Map, traffic and ped density, riots, gravity
+- **World:** time and every weather type, falling snow (EXP), Fix Game Weather (the game's stuck weather on 1.0.2.1), Clear Area, Reveal Map, traffic and ped density, riots, gravity
 - **Director tools:** freecam, Ghost Observer, Clean Recording Mode, slow motion, speedometer, ESP and minimap blips,
   1,424 animations, NPC Inspector
 - **Spooner:** place, drag, rotate, freeze and attach objects, vehicles and peds from a free camera (Spooner Mode has
@@ -198,8 +263,9 @@ INSTALL.txt has the rest.
 - **Training Levels (game 1.0.2.1):** each character's strength, cardio and focus level, points and workouts, locks
   that hold between sessions, Max Out Training, and max health and stamina (+10 per level, as the game's workouts
   give). Save and reload after a strength change to see the new body.
-- **Menu:** Remember Options, Key Bindings, hotkeys on keyboard or pad, 9 languages, custom themes, addons, Reset
-  Kerosene (settings and characters back to how they were)
+- **Menu:** Search All (the whole menu, vehicles, peds, weapons, places and animations by name, as you type), Favorites
+  (50 options and pages of your own, and lists of your favorite vehicles, peds, weapons, items, places and animations), Remember Options, Key Bindings, hotkeys on keyboard or pad, 9 languages,
+  custom themes, addons, Reset Kerosene (settings and characters back to how they were)
 
 Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -223,6 +289,10 @@ translate: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 | Open / close | F7 / F6 / F4 / F5 (see Install)* | RB + d-pad left (R1 + left)* |
 | Move / change value | Arrows (or Num 8 2 4 6) | d-pad |
 | Select / Back | Enter (Num 5) / Backspace or - (Num 0) | A / B (cross / circle) |
+| Search All / add or take off a favorite | / (any page) / = (any row; on a page's row, the page) | Main Menu > Search All / Favorites > Add Favorite |
+| Add the page you're on to Favorites | Shift+= | Favorites > Add Favorite, Right on the page's row |
+| Move a favorite | Shift+Up / Shift+Down on Favorites | Favorites > Organize Favorites |
+| In a text box | hold Backspace to keep deleting; arrows, Home / End move the caret; Ctrl+Backspace a word; Ctrl+A / C / X / V | |
 | Ghost Observer / Noclip / First Person / Clean recording | F9 / F11 / F5 / F8 under VIctory* | two buttons you pick* |
 | Any row of the menu (Key Bindings) | a key or combination you pick | two buttons you pick |
 | Noclip, freecam | WASD, Space/E up, Ctrl/Q down, Shift fast, Alt slow | sticks, triggers |
@@ -245,7 +315,7 @@ Since 0.12.1 (addon API 1.2) an addon can also spawn vehicles, peds and props th
 
 ## Known limits (alpha)
 
-Liveries and part upgrades, playing a single animation clip and skipping a mission have no native in 1.0.2.1 yet. While
+Playing a single animation clip and skipping a mission have no native in 1.0.2.1 yet. While
 you play as another model the story can't find Jason or Lucia (use Wear Their Look instead). Cash is for build 1.0.2.1
 only. The full list, with reasons: [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 
@@ -264,10 +334,17 @@ and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 - [ViceHook](https://github.com/0x000NULL/vicehook) (MIT): the script hook Kerosene runs on (the zip's build is the
   [`larp-support`](https://github.com/ACDevkit/vicehook/tree/larp-support) branch). ScriptHook VI's GTA VI NativeDB
   (CC BY 4.0): native names. ViceViewerVI / OpenVI-CE name list (MIT): model names. vicerpf: the data scripts' archive
-  tool. [GTA VI Landmarks Data](https://map.gtadb.org) (CC BY 4.0) by gtadb.org and contributors: the positions in
+  tool. [bcpack-rs](https://github.com/Ahmet-Dedeler/bcpack-rs) by Ahmet Dedeler (MIT OR Apache-2.0): Vehicle
+  Pictures' reader of the game's texture store (`src/ttpf.cpp` is a C++ port), with Microsoft's
+  [silicon-rans](https://github.com/microsoft/silicon-rans) (MIT) rANS tables. [GTA VI Landmarks Data](https://map.gtadb.org) (CC BY 4.0) by gtadb.org and contributors: the positions in
   `locations.txt` (reformatted, regions and categories added).
 - Code and pull requests: [xuanwoa](https://github.com/xuanwoa) (#15, the translation system and Chinese),
-  [ReSerendipity](https://github.com/ReSerendipity) (#189, the Chinese for everything 0.12.0 added),
+  [ReSerendipity](https://github.com/ReSerendipity) (#189, the Chinese for everything 0.12.0 added; #223, the game's
+  purchase transaction for adding items, which the Item Spawner gives through),
+  [badswine](https://github.com/badswine) (#131, the game's transaction takes any item), [Maxello1](https://github.com/Maxello1)
+  (#122, the add request that fits a part into a slot that holds one already),
+  [kipavy](https://github.com/kipavy) (#221, the picture card beside the menu: where it sits and its frame),
+  [afkarxyz](https://github.com/afkarxyz) (#151, pictures for every vehicle),
   [An0th3r](https://github.com/An0th3r) (#141, Polish),
   [selebate](https://github.com/selebate) (#29, Aim Assist),
   [herabel](https://github.com/herabel) (#42, the Linux installer and its Wine prefix search),
@@ -276,7 +353,9 @@ and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
   [woxa99](https://github.com/woxa99) (#20, Vodka, Play as Nearest NPC, Saved Character Looks, Add Cash from $0),
   [Gamen0ut](https://github.com/Gamen0ut) (#54-#59, #62, #67, #70-#72, #109, #121: fuel and keys, Criminal Profile, Focus,
   Relationship, Wanted Level, locks, Remember Options, Heat, Super Jump, Police Siren, Grip, Vehicle Jump, Key Bindings;
-  #114: Heat during a chase; #133: the game's part lists behind the Mod Shop; #121: Ctrl+V pastes; #174: the Sandbox; #138: Super Jump's Explosive Landing; #120: Remove All Ammo through the ammo records),
+  #114: Heat during a chase; #133: the game's part lists behind the Mod Shop; #121: Ctrl+V pastes; #174: the Sandbox; #138: Super Jump's Explosive Landing; #120: Remove All Ammo through the ammo records; #242: No Spread and No Recoil, their translations and the recoil research;
+  #236: the purchase transaction filling the pockets slot, the proof the Item Spawner needed; #200 and #202: a menu
+  search and text boxes that keep deleting while Backspace is held, the same ideas as Search All's and the text boxes'),
   [Daniel210191](https://github.com/Daniel210191) (#134, Training Levels),
   [TRYINGTHINGSYO](https://github.com/TRYINGTHINGSYO) (#161, No Vehicle Ejection) and [menger288](https://github.com/menger288)
   (#107, the same idea first),
@@ -296,10 +375,16 @@ and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
   deleting a vehicle), [urattems](https://github.com/urattems)
   (#80, French), Guilherme (#73, Brazilian Portuguese), [lixiangwuxian](https://github.com/lixiangwuxian) (#35,
   Criminal Profile), [Kyuhl](https://github.com/Kyuhl) (#48, Reveal Map; #106, the Spooner and the object create behind it and Spawn by Hash; #102, spawning for addons), [Marek-Codex](https://github.com/Marek-Codex)
-  (#49, #23: larp keys, Vehicle Mods), [lemonteaau](https://github.com/lemonteaau) (#16, No Ragdoll),
+  (#49, #23: larp keys, Vehicle Mods), [lemonteaau](https://github.com/lemonteaau) (#16, No Ragdoll; #103, Favorites' All Switches On / Off),
   [dschmidt10](https://github.com/dschmidt10) (#26, Character Looks), [nvianin](https://github.com/nvianin) (#1, wardrobe
   for any ped), [arcalone](https://github.com/arcalone) (#13, Take Off Everything).
-- Reports and ideas: [EgoHeroic](https://github.com/EgoHeroic) (#168, strength, stamina and focus levels),
+- Reports and ideas: [king-linxi](https://github.com/king-linxi) (#17, the Item Spawner, collectibles and unique weapon
+  variants; on Discord 3060ti), [Lenny4250gh](https://github.com/Lenny4250gh) (#147, a search bar: Search All),
+  [wy2503240700-source](https://github.com/wy2503240700-source) (#195, No Spread and GTA V-style gunplay) and
+  [sshihabb007](https://github.com/sshihabb007) (#214, No Recoil), HassanHitman88 (Discord: weapon attachments and
+  upgrades, Customize Weapons), [HACKDATESECK](https://github.com/HACKDATESECK) (#182, #183) and
+  [manyuedefuyun](https://github.com/manyuedefuyun) (#185): vehicle pictures,
+  [EgoHeroic](https://github.com/EgoHeroic) (#168, strength, stamina and focus levels),
   [To0wnn](https://github.com/To0wnn) (#38, Gamescope: UseTakeFocus and the overlay's last picture),
   [justAnameIG](https://github.com/justAnameIG) (#207, Everyone Ignores You) and [TimxSan](https://github.com/TimxSan)
   (#186, Auto Repair in a parked car),
@@ -325,9 +410,12 @@ and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
   names); the [Protagonist Swap Mod](https://github.com/Sweet-Victory/protagonist-swap-mod) by Sweet-Victory; VISE by
   letilav0 and [KillianG/gta6-mod-sdk](https://github.com/KillianG/gta6-mod-sdk) (MIT); [VIper](https://github.com/viper-community/viper);
   [DurtyFree's GTA VI data dumps](https://github.com/DurtyFree/gta-vi-data-dumps) (also the check that all 327 vehicles are listed,
-  and the ped categories);
+  the ped categories, and the field names that opened up the game's weapon data for Game Builds and About This Weapon);
   worldsmith by worldsmithh (also the idea of switching
   each layer of the body off and on and its list of the pubic hair items, behind Wardrobe > Body Layers, via #66);
+  for Fix Game Weather, [lowbit's ps5-gta6-weather](https://github.com/lowbit/ps5-gta6-weather) (GPL-3.0), VI-Patch by
+  ZiZc3, TaPiOn- and idarius (the story points of each season), [larp-weather-fix](https://github.com/sov87/larp-weather-fix)
+  by sov87 / maxdoorman (GPL-3.0-or-later) and larp's own weather fix;
   [first-person-native](https://github.com/ChuangHoward902/first-person-native) (MIT); [openrage](https://github.com/ragetools/openrage)
   (MIT); [oakboat/gta6master](https://github.com/oakboat/gta6master) (MIT); and the emulators' own sources (LarpCity,
   larp-amd, MiniXS, Vodka, larp-dilih, foxhound, kilo-nvidia, darner, Ocean Drive).
