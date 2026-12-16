@@ -779,6 +779,98 @@ int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* r
         return transaction != none ? 0 : 3;
     }
 }
+// ---- addItemAt (0.13.0): Maxello1's add request (pull request #122, examples/stash-bag-addon), carried with credit ----
+// The build's add-item request takes a parent GUID and a slot; the engine builds and submits its own inventory
+// transaction (its usual item and destination checks). Every RVA is checked against the game's bytes first; the
+// inventory's mutex is held around it, as the engine does. Used where the slot search offers no slot of the gun's own.
+namespace {
+struct AddRequestFields {
+    uint32_t reason = 0xE4DF46D5u;  // joaat("default")
+    uint32_t reserved[6] = {};
+    uint32_t item = 0;
+    int32_t quantity = 0;
+    uint32_t parent[4] = {};
+    uint32_t slot = 0;
+    uint32_t flags = 0;
+    uint32_t options = 0;
+    uintptr_t additionalData = 0;  // at 0x40: options ends at 0x40, already 8-aligned (no padding before it)
+};
+static_assert(offsetof(AddRequestFields, quantity) == 0x20 && offsetof(AddRequestFields, parent) == 0x24 &&
+              offsetof(AddRequestFields, slot) == 0x34 && offsetof(AddRequestFields, additionalData) == 0x40, "the add request's layout");
+constexpr uint64_t kAddManager = 0x0A922BD8, kAddMutex = 0x0AAD44E0, kAddLock = 0x00004B40, kAddUnlock = 0x04D9DAB0;
+constexpr uint64_t kAddFind = 0x00B44D50, kAddConstruct = 0x05A76220, kAddFill = 0x03EA46A0, kAddValidate = 0x03EA4B70;
+constexpr uint64_t kAddThread = 0x055DB994, kAddSubmit = 0x0583D700, kAddSubmitImpl = 0x01B111B0, kAddDestroy = 0x00BFE920;
+const Sig kAddSigs[] = {
+    {uint32_t(kAddFind), {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8D, 0xB1, 0x00, 0x78}},
+    {uint32_t(kAddConstruct), {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xEC}},
+    {uint32_t(kAddFill), {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x50, 0x8B, 0x01, 0x48, 0x8D, 0x5C}},
+    {uint32_t(kAddValidate), {0x48, 0x83, 0xEC, 0x28, 0x89, 0xCA, 0xB1, 0x01, 0xE8, 0xA3, 0x13, 0x01}},
+    {uint32_t(kAddThread), {0x45, 0x33, 0xC0, 0x33, 0xC9, 0x41, 0x8D, 0x50, 0x02, 0xE9, 0x52, 0x1B}},
+    {uint32_t(kAddSubmit), {0xE9, 0xAB, 0x3A, 0x2D, 0xFC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC}},
+    {uint32_t(kAddSubmitImpl), {0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xEC, 0x18, 0x02, 0x00, 0x00}},
+    {uint32_t(kAddDestroy), {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48}},
+    {uint32_t(kAddLock), {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x28}},
+    {uint32_t(kAddUnlock), {0x48, 0x8B, 0x01, 0xFF, 0x49, 0x10, 0x75, 0x2A, 0x49, 0xB8, 0x00, 0x00}},
+};
+int g_addChecked = 0;  // 0 not yet, 1 matches, -1 doesn't
+bool addSigsOk() {
+    if (g_addChecked) return g_addChecked > 0;
+    g_addChecked = -1;
+    if (!g_base || getGameVersion() != KEROSENE_GAME_BUILD) return false;
+    for (const Sig& s : kAddSigs)
+        if (memcmp(reinterpret_cast<const void*>(g_base + s.rva), s.b, sizeof(s.b)) != 0) {
+            util::log("wallet: addItemAt off: the bytes at RVA %08X don't match", s.rva);
+            return false;
+        }
+    g_addChecked = 1;
+    return true;
+}
+int guardedAddAt(int invId, uint32_t item, const uint64_t parent[2], uint32_t slot, int quantity) {
+    __try {
+        void* const mutex = reinterpret_cast<void*>(g_base + kAddMutex);
+        reinterpret_cast<void (*)(void*)>(g_base + kAddLock)(mutex);
+        int r = 1;
+        __try {
+            void* const manager = *reinterpret_cast<void* const*>(g_base + kAddManager);
+            void* const inventory = manager ? reinterpret_cast<void* (*)(void*, int)>(g_base + kAddFind)(manager, invId) : nullptr;
+            if (!inventory) {
+                r = -1;
+            } else {
+                AddRequestFields f;
+                memcpy(f.parent, parent, 16);
+                f.item = item;
+                f.quantity = quantity;
+                f.slot = slot;
+                if (reinterpret_cast<bool (*)(uint32_t)>(g_base + kAddValidate)(f.reason)) {
+                    alignas(16) uint8_t request[0x200] = {};
+                    reinterpret_cast<void (*)(void*)>(g_base + kAddConstruct)(request);
+                    reinterpret_cast<void (*)(const AddRequestFields*, void*)>(g_base + kAddFill)(&f, request);
+                    reinterpret_cast<void (*)()>(g_base + kAddThread)();  // the layer's title thread context (idempotent)
+                    const uint32_t none = *reinterpret_cast<const uint32_t*>(g_base + kNoTransactionRva);
+                    uint32_t id = none;
+                    reinterpret_cast<void (*)(void*, uint32_t*, const void*, bool)>(g_base + kAddSubmit)(inventory, &id, request, false);
+                    reinterpret_cast<void (*)(void*)>(g_base + kAddDestroy)(request);
+                    r = id == none ? 1 : 0;
+                }
+            }
+        } __finally {
+            reinterpret_cast<void (*)(void*)>(g_base + kAddUnlock)(mutex);
+        }
+        return r;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 4;
+    }
+}
+}  // namespace
+int addItemAt(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t slot, int quantity) {
+    if (g_faulted || !check() || !addSigsOk()) return -1;
+    const int inv = INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED(who);
+    if (inv == 0 || inv == -1) return -1;
+    const int r = guardedAddAt(inv, item, parent, slot, quantity);
+    util::log("wallet: addItemAt %08X x%d into slot %08X under %016llX%016llX: %s", item, quantity, slot,
+              (unsigned long long)parent[0], (unsigned long long)parent[1], r == 0 ? "queued" : r == 1 ? "refused" : r == 4 ? "fault" : "unavailable");
+    return r;
+}
 #else  // the simulator, and builds that aren't MSVC: nothing to call
 bool supported(std::string* why) {
     if (why) *why = "needs the MSVC build on Windows";
@@ -796,6 +888,7 @@ bool bankCreditSupported(std::string* why) { return supported(why); }
 Result creditBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 Result topUpBank(int64_t, int64_t*, int64_t*) { return Result::Unsupported; }
 int addItems(const Ped&, const uint32_t*, int, int*, int*) { return -3; }
+int addItemAt(const Ped&, uint32_t, const uint64_t*, uint32_t, int) { return -3; }
 #endif
 
 }  // namespace wallet

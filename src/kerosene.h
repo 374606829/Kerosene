@@ -209,6 +209,10 @@ Result topUpBank(int64_t target, int64_t* before = nullptr, int64_t* after = nul
 // Wardrobe; wallet.cpp addItems). 0 committed, 1 not ready, 2 no transaction, 3 nothing to commit, 4 fault.
 int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* refused);
 }  // namespace wallet
+// The game's add-item request with the parent and slot named (Maxello1's pull request #122, the Stash Bag example): the
+// engine builds and submits its own transaction, with its own item and destination checks, under the inventory lock.
+// 0 queued; 1 refused; -1 not this build / unavailable; -3 the simulator; 4 a fault inside.
+int addItemAt(const Ped& who, uint32_t item, const uint64_t parent[2], uint32_t slot, int quantity = 1);
 // Vehicle mod parts read through the game's own code (vehmods.cpp): research for the lab command `vmod`.
 namespace vmods {
 struct Info { uint64_t entity = 0, vehicle = 0; uint32_t ecs = 0; uint64_t comp = 0, compC1E = 0; };
