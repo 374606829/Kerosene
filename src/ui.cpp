@@ -1443,6 +1443,9 @@ static bool anyMenuKeyHeld() {
 //  Text entry
 // ---------------------------------------------------------------------------------------------
 namespace {
+// ViceHook calls the keyboard handler once per key transition (never for Windows' auto-repeat), so a held key repeats
+// here: after kRepeatDelay, every kRepeatRate (Windows' defaults are about 0.5 s and 30 a second).
+constexpr double kRepeatDelayText = 0.42, kRepeatRateText = 0.033;
 struct TextEntry {
     bool active = false;
     std::string prompt, value;
@@ -2726,6 +2729,13 @@ void displayCaptureTick(double now) {
         if (g_capState != -1) util::log("capture: Windows refused to hide the overlay from capture (error %lu)", GetLastError());
         g_capState = -1;
     }
+// The keys that repeat while held: not Enter or Esc, the modifiers, pad buttons, or the Ctrl shortcuts but Backspace /
+// Delete / the arrows.
+bool repeatable(int vk, bool ctrl) {
+    if (vk == VK_RETURN || vk == VK_ESCAPE || vk == VK_TAB || isModifier(vk) || isPadKey(vk)) return false;
+    if (ctrl) return vk == VK_BACK || vk == VK_DELETE || vk == VK_LEFT || vk == VK_RIGHT;
+    return true;
+}
 #else
     g_capState = 0;
 #endif
