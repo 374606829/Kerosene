@@ -205,6 +205,9 @@ Result credit(const Ped& who, int64_t amount, int64_t* before = nullptr, int64_t
 bool bankCreditSupported(std::string* why = nullptr);
 Result creditBank(int64_t amount, int64_t* before = nullptr, int64_t* after = nullptr);
 Result topUpBank(int64_t target, int64_t* before = nullptr, int64_t* after = nullptr);  // up to target, never down (WouldLower)
+// A batch of items through the game's own transaction builder, the way a shop books a purchase (Wardrobe > Add All to
+// Wardrobe; wallet.cpp addItems). 0 committed, 1 not ready, 2 no transaction, 3 nothing to commit, 4 fault.
+int addItems(const Ped& who, const uint32_t* items, int count, int* kept, int* refused);
 }  // namespace wallet
 // Vehicle mod parts read through the game's own code (vehmods.cpp): research for the lab command `vmod`.
 namespace vmods {
