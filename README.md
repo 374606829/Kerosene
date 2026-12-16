@@ -30,7 +30,7 @@ Not sure? Download either one and run `install.bat`: it finds your game and tell
 ## New in 0.13.0
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/1ff81484-b94b-4660-899c-45ca6ea26f14" alt="Kerosene 0.13.0: Vehicle Pictures and Customize Weapons" width="100%">
+  <img src="https://github.com/user-attachments/assets/f4b73b41-b11e-4e50-8d3f-709381cae1ff" alt="Kerosene 0.13.0: Vehicle Pictures and Customize Weapons" width="100%">
 </p>
 
 - **Customize Weapons:** every part, finish, color and camo the game has, on 85 guns, with what each does to Handling,
