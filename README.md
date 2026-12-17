@@ -12,9 +12,7 @@
   <a href="https://www.youtube.com/watch?v=_8GTZNQ_laI"><b>▶ Watch the Kerosene 0.9.0 showcase</b></a>
 </p>
 
-A story-mode menu for **GTA VI** (Xbox Series build **1.0.2.1**) running under **VIctory**, **foxhound**, **darner**,
-**larp** (CNF, and its forks: GIMZZY's build, larp-amd, larp-more-better, Nerr, MiniXS, LarpCity, bandaid), **Ocean Drive**, **Vodka**, **vodka-rdna** or **SHADDER**,
-built on the **ViceHook** SDK. Offline only.
+A free, open-source story-mode menu for GTA VI, built on the ViceHook SDK.
 
 **[Download the latest release](https://kerosene.gg/download/)** · [kerosene.gg](https://kerosene.gg) · **Source:** [GitHub](https://github.com/ACDevkit/Kerosene) (mirror: [git.kerosene.gg/ACDevKit/Kerosene](https://git.kerosene.gg/ACDevKit/Kerosene))
 
