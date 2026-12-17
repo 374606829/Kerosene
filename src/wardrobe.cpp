@@ -4383,6 +4383,67 @@ void clearHeldOutfit() {
     clearStoryOutfit();
     g_who = keepWho;
 }
+//   name = 191BF9A5317725A0(character, false)    the name of the outfit the character has on
+//   look = F3C87E2F9F2FF6B1()                     a new look inventory
+//   C4A66B60B1AB2291(ped, look)                   filled from the ped
+//   FE3B247C095DE5E5(character, look, 3DB5F65A)   kept as the character's outfit 3DB5F65A
+//   8D7FC24751107432(look)                        released
+//   look = F3C87E2F9F2FF6B1(); 01905CE10F8F2159(ped, look); FE3B247C095DE5E5(character, look, name); 8D7FC24751107432(look)
+// In the game's code FE3B247C (thunk of 0x1427C4BB0) finds the character's outfit by that name, empties it and adds every
+// entry of the look inventory. A fault switches it off for the session.
+namespace {
+struct LookSave {
+    uint32_t character = 0, name = 0;
+    int look1 = 0, look2 = 0, fill1 = -2, fill2 = -2, keep1 = -2, keep2 = -2, step = 0;
+    bool fault = false;
+};
+void lookSaveSteps(const Ped* ped, LookSave* s) {
+    s->name = uint32_t(vh::invoke<int>(0x191BF9A5317725A0ull, s->character, FALSE));
+    s->step = 1;
+    s->look1 = vh::invoke<int>(0xF3C87E2F9F2FF6B1ull);
+    s->step = 2;
+    s->fill1 = vh::invoke<BOOL>(0xC4A66B60B1AB2291ull, *ped, s->look1) ? 1 : 0;
+    s->step = 3;
+    if (s->fill1) s->keep1 = vh::invoke<BOOL>(0xFE3B247C095DE5E5ull, s->character, s->look1, 0x3DB5F65Au) ? 1 : 0;
+    s->step = 4;
+    vh::invoke<void>(0x8D7FC24751107432ull, s->look1);
+    s->step = 5;
+    s->look2 = vh::invoke<int>(0xF3C87E2F9F2FF6B1ull);
+    s->step = 6;
+    s->fill2 = vh::invoke<BOOL>(0x01905CE10F8F2159ull, *ped, s->look2) ? 1 : 0;
+    s->step = 7;
+    if (s->fill2 && s->name) s->keep2 = vh::invoke<BOOL>(0xFE3B247C095DE5E5ull, s->character, s->look2, s->name) ? 1 : 0;
+    s->step = 8;
+    vh::invoke<void>(0x8D7FC24751107432ull, s->look2);
+    s->step = 9;
+}
+#if defined(_WIN32) && defined(_MSC_VER)
+void guardedLookSave(const Ped* ped, LookSave* s) {
+    __try {
+        lookSaveSteps(ped, s);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        s->fault = true;
+    }
+}
+#else
+void guardedLookSave(const Ped* ped, LookSave* s) { lookSaveSteps(ped, s); }
+#endif
+bool g_lookSaveOff = false;  // a fault: not asked again this session
+}  // namespace
+bool keepInSave(const Ped& p, uint32_t character, std::string* why) {
+    if (g_lookSaveOff) { if (why) *why = "the game's outfit calls faulted earlier"; return false; }
+    if (!alive(p)) { if (why) *why = "the character isn't here"; return false; }
+    LookSave s;
+    s.character = character;
+    guardedLookSave(&p, &s);
+    const bool ok = !s.fault && s.keep1 == 1 && s.keep2 == 1;
+    util::log("wardrobe: look kept as the outfits the game holds for %s: outfit %08X, filled %d / %d, kept %d / %d, last step %d%s",
+              character == 0x072B3FF4u ? "Jason" : "Lucia", s.name, s.fill1, s.fill2, s.keep1, s.keep2, s.step,
+              s.fault ? ", FAULT (switched off for this session)" : ok ? "" : ", NOT kept");
+    if (s.fault) g_lookSaveOff = true;
+    if (!ok && why) *why = s.fault ? "the game's outfit calls faulted" : "the game didn't take it";
+    return ok;
+}
 bool dressFromWardrobe(bool keepStory) {
     const std::string who = controlledName(game::me());
     if (who != "Jason" && who != "Lucia") return false;

@@ -771,6 +771,7 @@ bool dressFromWardrobe(bool keepStory = true);
 std::vector<uint32_t> wornItems(bool* ok = nullptr);  // what the wardrobe of the lead you are says they wear (items); *ok: it could be read
 uint32_t heldOutfit();              // the outfit the game holds for the lead you are now (0 none)
 void clearHeldOutfit();             // the outfit the game holds for the lead you are cleared (kept for Restore Story Outfit)
+bool keepInSave(const Ped& p, uint32_t character, std::string* why = nullptr);
 void stayUndressedOff(const char* why);  // Stay Undressed off (Restore dresses them as they were)
 void recordHeld(bool on);           // off while a look comes off: the outfit the game holds then isn't kept as a story outfit
 bool load(const Ped& p, Contents* out, std::string* why, int who = -1); // what a story character owns and wears (who: 1 Jason, 0 Lucia)
