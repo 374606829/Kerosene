@@ -18,7 +18,7 @@ A free, open-source story-mode menu for GTA VI, built on the ViceHook SDK.
 
 **Community:** [Discord](https://discord.gg/sDN7XhsYy7) · [Fluxer](https://fluxer.gg/FzUNNmdM) · [YouTube](https://www.youtube.com/@GetKerosene) · [X](https://x.com/KEROSENEGG)
 
-Which download: Kerosene supports game build 1.0.2.1. Find your emulator below.
+Which download: Kerosene runs on GTA VI 1.0.2.1, the Xbox Series build. Find your emulator below.
 | Your build | You download |
 |---|---|
 | **VIctory**, **foxhound**, **Ocean Drive**, **darner** | [`Kerosene-<version>-victory-darner.zip`](https://kerosene.gg/download/victory-darner) |
