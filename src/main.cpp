@@ -102,6 +102,8 @@ void buildMenus() {
     const int sandboxM = sandbox::buildMenu();
     const int mission = world::buildMission();
     const int addonsM = addons::buildMenu();
+    const int workshopM = workshop::buildMenu();  // 0.13.5
+    hud::buildMenu();                             // 0.13.5: Settings > HUD Widgets (linked by settingsm)
     const int settingsM = settingsm::buildMenu();
     const int favoritesM = favorites::buildMenu();  // 0.13.0
     const int searchM = search::buildMenu();        // 0.13.0: last, so every page it searches exists
@@ -155,7 +157,11 @@ void buildMenus() {
                   "edit and attach them. By Kyuhl (PR #106).")
             .link("Sandbox", sandboxM, "24 toys for the world: Tornado, Black Hole, Vehicle Gun, Super Punch, "
                   "Telekinesis, Meteor Shower and more. By Gamen0ut (PR #174).")
-            .link("Mission", mission, "Force a mission fail.");
+            .link("Mission", mission, "Force a mission fail.")
+            .link("Workshop", workshopM, "Themes and addons from kerosene.gg: browse them, try a theme on, and install, "
+                  "update or remove them right here.")
+            .val([] { const int n = workshop::updateCount(); return n ? util::fmt(i18n::tr(n == 1 ? "%d update" : "%d updates").c_str(), n) : std::string(); })
+            .markNew("0.13.5");
         if (addons::known() > 0)
             m.link("Addons", addonsM, "Pages added by other plugins that use Kerosene's addon API.");
         m.link("Settings", settingsM, "Appearance, language, hotkeys, Remember Options, NEW tags, experimental "
@@ -229,6 +235,7 @@ void uiMain() {
                 recovered = true;
             }
             PERF("pads::tick", pads::tick());       // the pad reader's log lines; the game's GameInput filter (pads.cpp)
+            PERF("hud::draw", hud::draw(now));    // 0.13.5: addons' HUD widgets, first, so the menu is drawn over them
             PERF("ui::tick", ui::tick(now, dt));  // input first: features below read this frame's keys
             if (ui::hotkeyPressed(ui::Hotkey::CleanMode)) {
                 ui::settings.cleanMode = !ui::settings.cleanMode;
@@ -240,6 +247,7 @@ void uiMain() {
                 if (!ui::vhReload())
                     util::notify("This ViceHook.dll can't reload on a pad combo: install Kerosene 0.11.0's ViceHook.dll (update.bat)");
             }
+            PERF("input::tick", input::tick(now));        // 0.13.5: addons' input and hotkeys (addon API 1.3), after the menu
             PERF("keybinds::tick", keybinds::tick(now));  // Key Bindings (0.11.0): after the menu, which had this frame's keys first
             PERF("search::tick", search::tick(now));        // Search All and Favorites' hotkeys (0.13.0)
             PERF("favorites::tick", favorites::tick(now));
@@ -254,6 +262,7 @@ void uiMain() {
             PERF("heat::tick", heat::tick(now));
             PERF("remember::tick", remember::tick(now));
             PERF("updates::tick", updates::tick(now));
+            PERF("workshop::tick", workshop::tick(now));  // the Workshop (0.13.5): its downloads' results, its start check
             PERF("weapons::tick", weapons::tick(now));
             PERF("aimassist::tick", aimassist::tick(now));  // Aim Assist (0.12.1, selebate's #29): after the menu read this frame's keys
             PERF("vehicles::tick", vehicles::tick(now));
@@ -318,6 +327,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
         firstperson::shutdown();  // puts the game's camera call and view request back (no natives)
         wmods::shutdown();        // No Spread / No Recoil (Gamen0ut's #242): the game's values back (no natives)
         vpreview::shutdown();     // the vehicle pictures' thread stops (no natives)
+        workshop::shutdown();     // the Workshop's download thread is told to stop (no natives)
         keyboardHandlerUnregister(ui::onKeyboard);
         scriptUnregister(module);
         instance::release();      // a copy that waits can take the game over (no natives)

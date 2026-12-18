@@ -5,6 +5,404 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.13.5-alpha (2026-12-18)
+
+**The Workshop in the menu, Theme Studio to make your own theme, and addons that draw on the screen.**
+
+<!-- highlights: The Workshop (Main Menu > Workshop): install, update and remove themes and addons from kerosene.gg | Theme Studio (Settings > Appearance): make your own theme in the menu and share it | Themes can style every part of the menu: shapes, pictures, GIFs, fonts, sounds and particles | Addons can draw on the screen, with hotkeys you change | For addon makers: addon API 1.3 -->
+
+**The Workshop** (Main Menu > Workshop) is [kerosene.gg/workshop](https://kerosene.gg/workshop/) in the game: try a
+theme on, then install, update or remove any theme or addon with one press. Only checked releases are listed, every file
+is checked before it's used, and nothing goes online until you turn the Workshop on.
+
+**Themes** can now style every part of the menu: corners, gradients, glows, pictures and GIFs, fonts, sounds and
+particles. Make your own in Settings > Appearance > Theme Studio, or on the website's
+[theme playground](https://kerosene.gg/docs/themes/#maker). Every key is in the
+[themes guide](https://kerosene.gg/docs/themes/). Older themes look as they did.
+
+**Addons** can draw on the screen (speedometers, minimaps, whole HUDs) as widgets you move, resize or hide in Settings >
+HUD Widgets, and you change their keys in Settings > Hotkeys > Addon Hotkeys. Making one: the
+[addons guide](https://kerosene.gg/docs/addons/) (addon API 1.3).
+
+### Added
+
+- **The Workshop (Main Menu > Workshop)**: Themes and Addons with Sort By (Popular, Newest, Recently Updated, Name), Tag
+  and Search; each item's page with its picture beside the menu (the 0.13.0 card), what it is, its version and what's
+  new, its size, its checks (Scanned, Reviewed, Open source) and its kerosene.gg page; Install, Update, Reinstall,
+  Remove and Remove With Its Settings (Remove asks twice); Featured items on the Workshop's page; Installed and Updates
+  (Update All); Check for New Items. Search All finds Workshop items, and `=` puts one on Favorites. docs/WORKSHOP.md.
+- **Preview a theme**: Preview wears a theme while its page is open, without installing anything; leaving the page puts
+  your theme back. An installed theme shows in Settings > Appearance > Theme as *Workshop: name*, and Use This
+  Theme wears it.
+- **Addons from the Workshop**: installed where their release zip puts them, as you would by hand (`HeavyWeight.asi`
+  beside Kerosene.asi, `Kerosene\addons\heavy-weight\`, `Multi\settings.ini`; documents, source and licences stay
+  out), started by Reload Plugins Now (or ViceHook's reload key). The first addon install reminds you addons are code. An
+  addon you put in by hand is recognised by its file and shows under Installed; Let the Workshop Manage It takes it
+  over. An addon made for the other Kerosene download (larp, or VIctory / darner) says so on its page.
+- **Your settings are kept**: an addon's settings file you changed stays through its updates and through Remove
+  (Remove With Its Settings takes it, and the addon's own folders).
+- **Updates at the start**: a few seconds in, one small request (a 304 when nothing changed). Theme updates install
+  themselves (Workshop Settings > Auto-Update Themes); addon updates wait on Updates unless Auto-Update Addons is on.
+  Each item has its own Auto-Update switch.
+- **Taken off the Workshop**: a version the Workshop revokes is switched off (an addon) or flagged (a theme) at the next
+  check, with the reason, and its page recommends removing it.
+- **Settings > Advanced > Workshop**: Workshop (off: no network at all), Check at Start, Auto-Update Themes, Auto-Update
+  Addons, Show Addons, Picture Cache, Clear Cache, and what this build trusts. settings.ini: `workshop_*`.
+- **The Workshop installs what an addon needs**: an addon's page lists what it requires and whether it's here
+  (*Needs*), and *Install* (or *Update*) installs each required addon the Workshop lists and you don't have, and what
+  those need. The game's list carries each addon's own id and requirement lines, read from its .asi.
+- **Workshop themes carry their files**: pictures (`.png`, `.jpg`, `.gif`), font files (`.ttf`, `.otf`) and sounds
+  (`.wav`, `.mp3`), each read through before a theme is listed. `kws inspect <theme.zip>` checks a theme's zip the
+  way the Workshop will.
+- **HUD widgets (Settings > HUD Widgets)**: everything addons draw on the screen, one widget per thing. Each has Show,
+  Anchor (nine points of the screen), Horizontal and Vertical, Size (25% to 400%), Opacity, Hide While the Menu Is Open,
+  Keep in Clean Recording Mode and Reset; while its page is open it's shown with a frame, even when its addon has nothing
+  to show, so you can place it. Show HUD Widgets hides them all, Size of All scales them all. Kept in settings.ini
+  (`hud_enabled`, `hud_scale`, `hud_widget.<addon>.<widget>`).
+- **Addon hotkeys (Settings > Hotkeys > Addon Hotkeys)**: every hotkey addons add, under a heading per addon. Press a
+  row, then a key (Ctrl, Alt or Shift too) or hold one pad button and press another; Esc leaves it with none, Right puts
+  the addon's own back, Reset Addon Hotkeys puts them all back. Kept in settings.ini (`addon_hotkey.<addon>.<hotkey>`,
+  only once you change one; an addon that isn't installed keeps its lines). A key or pad combo is never shared: an
+  addon's default that's Kerosene's, ViceHook's or the emulator's, a Key Binding's or another addon's starts with none
+  (the log says whose it is), and a key you pick that's taken is refused with whose it is.
+- **Theme Studio (Settings > Appearance > Theme Studio)**: make and change your own theme in the menu.
+  - **Starting**: Edit This Theme copies the theme you're wearing (a built-in one, a file, a Workshop or addon theme)
+    into `themes\My <name>\`, with its pictures, fonts and sounds, and puts the copy on; the original never changes.
+    New From Blank starts from Kerosene's own look; Duplicate Theme copies the one you're editing. Themes made in the
+    Studio are listed on its first page, and wearing one opens it in the Studio as it is (no new copy).
+  - **Pages**: Quick Look (Accent, Accent 2, Auto Colors, Selected Row Style, Rounded Corners, Font, Menu Size, Snow),
+    Colors, Header & Title, Rows & Selection, Switches, Sliders & Lists, Text & Fonts, Pictures, Sounds, Size &
+    Position, Frame & Effects, and Every Part (one page per part with every property it has: fill and gradients,
+    picture, corners and which ones, border, glow, text, font, position, sizes, gap, opacity, and Reset). Every row's
+    description names its key.
+  - **The Color page**: Hue, Saturation, Brightness and Opacity sliders, Type a Color Code (#RRGGBB, #RRGGBBAA or R, G,
+    B), Use Accent and Use Accent 2 (which follow the accent), None, Copy Color and Paste Color, Put It Back, and your
+    last 8 colours. Colour rows show a small chip of their colour.
+  - **Auto Colors**: the backgrounds, bars and text from your accent, in four styles (Dark, Deep Black, Tinted, Glass).
+  - **Pictures and sounds**: lists of the files in the theme's folder (Open Theme Folder opens it in Windows); a
+    picture's fit and opacity rows show once one is picked; Enter on a sound plays it.
+  - **Live and safe**: every change shows on the next frame and the file is written a second after the last one (at
+    once when the menu closes), with only the keys the theme sets, grouped like the pages. Undo and Redo (also Ctrl+Z
+    and Ctrl+Y on any Studio page) go back up to 50 changes, a held slider counting as one; Reset This Page, Reset
+    <part> and Revert All Changes go back to how the theme was when you opened it. A change made to the file by hand
+    meanwhile is read back in.
+  - **Export as Workshop Theme**: `Kerosene\exports\<name>-1.0.0.zip`, laid out like a mods folder
+    (`Kerosene\themes\<name>\theme.ini` and the pictures, fonts and sounds its keys name), so it uploads as it is on
+    kerosene.gg/workshop and installs by unzipping into a mods folder. Each export of a theme is the next version
+    (1.0.1...); it sets `requires_kerosene = 0.13.5` when the theme uses this Kerosene's keys, and says when something
+    is over the Workshop's limits. Open Exports Folder opens it.
+  - **Particles page**: the particles, where, how many, speed, size, colour, direction, a picture of yours, and the
+    animation's steps a second.
+- **Theme Studio, Text & Fonts**: Header Font, Text Font and Small Text Font beside Font, and a Style row under each
+  (Regular, Light, Medium, Semibold, Bold, Black, Italic, Light Italic, Bold Italic) once a font is picked.
+- **Themes: every part of the menu styled**: every part (menu, banner, logo, title, crumb, panel, row, row_alt, select,
+  indicator, disabled, scrollbar, thumb, desc, footer, search) takes the same properties as `<part>_<property>`:
+  `_color`, `_top`/`_bottom` and `_left`/`_right` gradients, `_alpha`, `_image` with `_image_fit` (stretch, contain,
+  cover, tile, left, right, center) and `_image_opacity`, `_radius` (one corner or four, 999 for a pill), `_border_*`,
+  `_shadow_*` (size, colour, x and y: glows and drop shadows), `_text`, `_text_shadow`, `_text_size`, `_case`,
+  `_height`, `_width`, `_padding_x`/`_padding_y` and `_visible`. `corner_radius` rounds the menu and every part that
+  stands on its own; `menu_radius` rounds the menu, and every bar, stripe, line and picture in it, and the picture card
+  beside it, follows its corners. `menu_color` / `menu_image` put one fill or picture behind the whole menu. Today's
+  keys keep working and mean what they did (where two keys set the same thing, the new one wins), and a theme without
+  the new keys draws exactly as before. data/themes/README.txt and kerosene.gg/docs/themes list them all, with recipes.
+- **Themes: every control**: `select_style` (gradient_fade, solid, pill, outline, underline, glow, image) and
+  `indicator_side` (left, right, both, none); headings (`heading_*`) and N/A rows (`disabled_*`); the arrows
+  (`arrow_*`); switches (`toggle_*`, `toggle_on_*`, `toggle_off_*`: size, width, pills, each state's colour, ON / OFF
+  hidden); sliders (`slider_*`, `slider_fill_*` with gradients, a knob with `slider_knob_*`); list boxes (`list_*`);
+  badges (`badge_*`: pills, colour, text, size); notifications (`notify_*`); and `_margin` (rows as cards with gaps),
+  `_size`, `_scale` (`title_scale = 1.3`), `_align` and `_text_offset` for every part.
+- **Themes: fonts**: `font` for all text and `<part>_font` for one part: Segoe UI, Impact, three Bahnschrifts,
+  Georgia (ViceHook 0.11.0 and later), Pricedown for the title, or a font file in the theme's folder or any font
+  installed in Windows by name (ViceHook 0.15.0 or later). Text is measured in its own font, so it still fits.
+  Groups: `font_headers` (banner text, titles, the path bar, headings; Pricedown there means the title only),
+  `font_body` (rows, values, lists, switches, sliders, search) and `font_small` (description, key hints, tags,
+  notifications); a part's own `_font` wins, then its group's, then `font`. A weight and italic after a comma
+  (`row_font = georgia, bold`, `title_font = Title.ttf, black, italic`: thin to black, or 100 to 900) need
+  ViceHook 0.15.0 or later (older ones draw the font as it comes); a word that isn't one is named in ViceHook.log.
+- **Themes: where the menu is**: `menu_x`, `menu_y` and `menu_width` (a fraction of the screen, or pixels as on a
+  1080p screen) and `menu_scale` win over Settings > Appearance's position and width while the theme is on;
+  `selection_speed` and `open_fade` set how fast the highlight slides and the menu fades.
+- **Themes in folders, import and variables**: `themes\<name>\theme.ini` with its pictures, fonts and sounds beside it;
+  `import = <theme>` starts from another theme (its pictures found in its own folder, up to 4 deep); `$name = value`
+  variables used anywhere in the theme. Saving the theme or one it imports applies it within a second.
+- **Theme sounds**: `sound_nav`, `sound_select`, `sound_back`, `sound_toggle`, `sound_open`, `sound_close` and
+  `sound_error` (WAV or MP3 in the theme's folder, ViceHook 0.14.0 and later) at `sound_volume`, with Settings >
+  Appearance > Menu Sounds (on) and Menu Sounds Volume (80%). Kerosene's own themes have none.
+- **Particles in themes**: `particles` = `snow`, `rain`, `sparks`, `bubbles`, `stars`, `confetti` or `image`
+  (`particle_image`, a picture of the theme's), in the banner, over the whole menu or over the screen behind the menu
+  (`particle_area`), with `particle_count` (up to 300), `particle_speed`, `particle_size`, `particle_color` and
+  `particle_direction`. Every particle's place comes from the time alone, on the theme's clock (`animation_fps`, 20
+  steps a second unless it says), so the overlay repaints at most that often for them. Theme Animations (below) turns
+  them off.
+- **Settings > Appearance > Theme Animations** (on): a theme's particles and animated GIFs; off, none of them move.
+  Snow stays the Christmas snow alone (off by default, as since 0.11.1). settings.ini: `theme_animations`.
+- **Themes: pictures on every part**: `<part>_image` (and its fit and opacity) works on every part now, the switches, sliders
+  and their knobs, lists, tags, the scrollbar and its thumb, headings and N/A rows included, and the Studio's Every
+  Part pages have a Picture row for each. Switches take three: `toggle_image` over every track (the knob on top), and
+  `toggle_on_image` / `toggle_off_image` for the whole switch in that state (no knob drawn over it). **`backdrop`**, a new part: the whole screen behind the open menu
+  (`backdrop_color = #00000080` dims the game; `backdrop_image` a picture or GIF over it). Nothing unless a theme asks.
+  In the Studio: Pictures > Behind the Menu and Behind the Menu Color, and Every Part > Behind the Menu.
+- **Animated GIFs in themes**: any picture key can be a GIF, and it plays (ViceHook 0.15.0 or later: ViceHook's
+  `getImageInfo` and `drawImageFrame`). Left alone, ViceHook plays it at its own pace; with `animation_fps`, it steps on
+  the theme's clock. Older ViceHooks show its first frame.
+- **Neon Glass, a second example theme**: in Kerosene\themes, rounded and glassy, made with the new keys.
+- **Theme playground on [kerosene.gg/docs/themes](https://kerosene.gg/docs/themes/)**: make a theme on the page (colours,
+  shapes, fonts and their styles, a picture or GIF, particles, the backdrop) and download it, as a zip with its files
+  when it has any; or drop a theme's folder, Workshop zip or files on *Open your theme* and see it drawn with its own
+  pictures, GIFs, font files, particles and sounds, with every line Kerosene would skip listed beside it. The themes
+  docs cover every key, font groups and styles, pictures on every part, GIFs and the backdrop.
+- **Addon API 1.3: drawing**: `hud_create` (a widget: a size in units, an anchor, how often to draw, a draw function),
+  `hud_remove`, `hud_set_visible`, `hud_set_size`, `hud_redraw`, `hud_get_info`; inside the draw function `draw_rect`,
+  `draw_box` (fill, gradient, rounded corners, border, soft shadow), `draw_line`, `draw_lines` (round joins),
+  `draw_poly`, `draw_circle`, `draw_arc` (gauges, pie slices), `draw_text` / `draw_text_ex` (eight fonts, alignment,
+  wrapping, "...", shadow, outline), `measure_text`, `draw_image`, `draw_image_glow`, `clip_begin` / `clip_end` (round
+  minimaps), `world_to_screen`; and `texture_load`, `texture_create` / `texture_update` (pictures from pixels),
+  `texture_size`, `texture_release`, `font_load` (a font of pictures, Pricedown's format). Units are pixels of a 1080p
+  window at 100%, so a widget looks the same at any resolution. Kerosene records each draw and shows it every frame,
+  placed where the player put it: a widget drawn 10 times a second costs a tenth of one drawn every frame, and moving
+  one never needs its addon. A draw that crashes counts as the addon's fault; its widgets, pictures and fonts go when it
+  stops. Addon Settings > Limits: Max HUD Widgets (16), Max Textures (256). The Example Addon shows its counter on the
+  screen. docs/ADDONS.md.
+- **Addon API 1.3: hotkeys and input**: `register_hotkey` (a default key with Ctrl / Alt / Shift and a default pad
+  combo; a callback on press, and on release and repeat if asked, or `hotkey_state` to poll; only with the menu closed
+  unless `IN_MENU`, on foot or in a vehicle if asked, kept from the game if asked, off until the player picks a key if
+  asked), `hotkey_remove`, `hotkey_set_enabled`, `hotkey_get_info` (the key and combo now, and their names: "Ctrl+K",
+  "RB + Y", "R1 + Triangle" on a PlayStation pad), `add_hotkey_row` (the same row on the addon's own page); `key_state`
+  (held, pressed, released, repeating; the mouse buttons too), `key_modifiers`, `text_typed` (what was typed, in the
+  player's keyboard layout), `pad_state` (buttons with their presses and releases, sticks with a dead zone, triggers,
+  Xbox / PlayStation / Nintendo, in use), `mouse_state` (pointer, movement in pixels, buttons, wheel notches),
+  `mouse_in_hud` (the pointer in one of the addon's widgets: clickable widgets), `input_name`; `input_capture` (keeps
+  the keyboard, the whole pad, the pad's d-pad, A and B, or the mouse from the game while called every tick, and lets go
+  by itself a moment after) and `block_key`. While an addon has the keyboard, Key Bindings and other addons' hotkeys
+  wait; its own and Kerosene's still work. Addon Settings > Limits: Max Hotkeys (32). The Example Addon has two
+  hotkeys with rows on its page, shows its pause key in its widget (the pad's name when you play on one), and a typing
+  box in its widget. docs/ADDONS.md has a section on it and a table of what each API version added.
+- **Addon API 1.3: the game's events**: `KEROSENE_EVENT_PLAYER_SPAWNED` and `_PLAYER_DIED` (the player's ped and
+  model), `_VEHICLE_ENTERED` and `_VEHICLE_EXITED` (the vehicle, its model, and whether in the driver's seat; exited
+  names the car just left), `_WANTED_CHANGED` (stars now and before) and `_SAVE_STARTED` / `_SAVE_DONE` (the free-roam
+  autosave), from Kerosene's own watch of the game, only while an addon subscribes, on any ViceHook; and
+  `_MISSION_STARTED` / `_MISSION_ENDED` (game build 1.0.2.1, ViceHook 0.14.1 or later; ViceHook searches the game's
+  scripts for them, a short hitch every few seconds, so an addon subscribes only while it needs them). The Example
+  Addon's Events page lists them as they happen.
+- **Addon API 1.3: named events**: `emit_event(name, json)` sends an event of the addon's own with any JSON (up to 32
+  KiB, checked) to every other addon listening, at the next frame; `subscribe_named` listens to a name, a prefix
+  (`"multiplayer.*"`) or everything, and `KEROSENE_EVENT_NAMED` brings the name, the JSON and the sending addon's id. An
+  addon never gets its own back. They go out on ViceHook's event bus too, and with ViceHook 0.14.1 or later what ViceHook
+  plugins and Lua mods send there comes in (with no sender), ViceMenu's `menu_opened` and `mod_loaded` included; the game's names, ViceMenu's and
+  `kerosene.*` can't be sent. A chatty addon has its own queue (Max Queued Events x 4, at least 256) and gets
+  `KEROSENE_QUEUE_FULL` past it, so it never crowds out the game's events. `json_get` (one value by its path,
+  `"players.0.name"`, or a count with `#`) and `json_quote` (text made safe for JSON) save addons a JSON library. The
+  Example Addon has Send a Hello Event and shows every named event with its sender. docs/ADDONS.md.
+- **Addon API 1.3: Kerosene's events on ViceHook's bus**: `kerosene.menu_opened`, `menu_closed`, `effects_off`, `data_reloaded`,
+  `teleported` (where, and whether water), `model_changed` (old and new), `clean_mode` and `addon_update_ready`, with
+  JSON, for ViceHook plugins and Lua mods that aren't addons.
+- **Addon API 1.3: services and dependencies**: `KEROSENE_ADDON_REQUIRES("io.x.lib >= 1.2", "? optional", "! rival")`
+  exports the addons one needs (versions compared part by part, `^1.2`, pre-releases, `kerosene >= 0.13.5`), read
+  before its init and by the Workshop. What a module scan finds starts together, dependencies first; an addon waits
+  (the new *Waiting* state) while one is missing, switched off, failed, too old, a rival or waiting itself, with the
+  reason in its own row, the log and one notification, and starts the moment it can. When one stops, the addons that
+  need it stop first (their shutdown runs while it still works) and restart with it (`KEROSENE_INIT_DEPENDENCY`), and
+  at the end addons stop in the reverse order they started. Services: `publish` / `call` / `call_reply` (JSON in and
+  out, checked once and handed to `json_get` already read, codes of the service's own from 100, calls inside calls up
+  to 16 deep, from jobs too; a fault is the provider's, never the caller's), `publish_interface` / `get_interface` for
+  plain function calls, `has_addon`, `addon_info`, `service_info`, the built-in `kerosene.addons`, `kerosene.services`
+  and `kerosene.version`, and `KEROSENE_EVENT_ADDON_STARTED` / `_STOPPED` / `_SERVICE_ADDED` / `_SERVICE_REMOVED`
+  (what goes is told at once, what comes on the next frame). Addon Settings shows each addon's *Waiting*, *Get ...*,
+  *Requires* and *Services* rows, and Limits has *Max Services* (64). docs/ADDONS.md.
+- **Addon API 1.3: plugins and Lua mods call addons' services**: `kerosene.call` on ViceHook's event bus (`{"service", "args",
+  "reply", "id"}`) runs a service and sends the answer back under the name given; Kerosene listens for it only while an
+  addon offers one (ViceHook 0.14.1 or later). `kerosene.addon_started`, `addon_stopped`, `service_added` and
+  `service_removed` go out on the bus too.
+- **Addon API 1.3: the Workshop**: `KEROSENE_ADDON_MANIFEST` (an addon's id, name, version and API version, readable from the .asi
+  without running it; Kerosene checks it against kerosene_addon_info), `get_workshop_info`
+  (installed by the Workshop, listed, an update out or ready, taken off), `open_workshop_page` (an item's page in the
+  menu), and `KEROSENE_EVENT_ADDON_UPDATE_READY`. The Example Addon shows them (More > Workshop); both examples have a
+  manifest. docs/ADDONS.md.
+- **Addon examples: Wallet and Bounties (examples\library-addon)**: the example of addons building on each other. Wallet is a library
+  (your cash, as three services, an event and an interface, with `wallet.h` for the addons that use it); Bounties needs
+  it and pays you when you lose the police.
+- **Addon examples: API Test (examples\api-test-addon)**: two addons, `APITest.asi` and `APITestPartner.asi`, that test addon API 1.3
+  to its limits. *Run All Automatic Tests* checks every call with good and bad arguments, each limit, JSON, named events
+  between the two addons (a burst kept in order, a flood counted at the other end, the same hotkey asked for by both),
+  services and dependencies (the partner is a small library API Test lists as optional: its services, an interface, a
+  fault in one blamed on it, a service that comes and goes) and drawing with every call, badly too, inside a widget, and
+  writes `Kerosene\addons\kerosene.apitest\results.txt` (455 checks). Its other pages are the in-game checklist: game events ticked off as they arrive, widgets with every
+  drawing call, world markers and a clickable one, every kind of hotkey, live keys, typing, pad and mouse, keeping
+  input from the game, the named events heard, and stress tests (20,000 shapes a frame, a 1024 x 1024 live picture,
+  event floods, churning hotkeys, widgets and pictures) with the frame time, and a Services page. Its README.md has the
+  checklist.
+
+### Changed
+
+- **ViceHook 0.15.0 in the zips**: ViceHook's latest release, with what themes' fonts and GIFs need.
+- **Accent Color is now Theme**: Settings > Appearance's first row says what it picks, with Theme Studio under it. Key
+  Bindings and Favorites made for Accent Color still find it.
+- **A theme's mistakes are in ViceHook.log**: the keys it doesn't know, the values it can't read, and keys a later
+  update draws, once per saved version of the file. Pictures in a theme can be JPEG, GIF or BMP too (the Workshop takes
+  PNG), and the picture opacities take percentages (`banner_image_opacity = 50%`).
+- **Vehicle Pictures and addons' pictures from pixels with every ViceHook**: where ViceHook can't take pixels from
+  memory, each picture is written as a PNG into `Kerosene\cache\pictures` (emptied at each start) and loaded from there; new pixels go to its other file.
+- **The update check's network code moved to src/net.cpp**, shared with the Workshop: the same one HTTPS GET through
+  WinHTTP, now with a size limit on the answer (1 MB) instead of reading 64 KB and stopping.
+- **Addon API: the update-ready event can be subscribed to**: an addon can subscribe to `KEROSENE_EVENT_ADDON_UPDATE_READY` (before, a type above
+  `KEROSENE_EVENT_CLEAN_MODE_CHANGED` was refused).
+- **Settings > Hotkeys and Key Bindings know addons' keys**: picking a key or pad combo an addon's hotkey has is refused,
+  with the addon and hotkey named; the menu's pad-combo guard holds addons' combos back from the game too; Key Bindings
+  wait while an addon's own screen has the keyboard.
+
+### Fixed
+
+- **A theme's frame and glow show**: `border_width` and `glow_size` were held to 0.3 like the sizes that are fractions
+  of the screen, so Midnight Gold's 2 pixel frame and 10 pixel glow (and any theme's) were barely there. They're
+  pixels now, 0 to 64 and 0 to 200.
+
+### Known limits
+
+- Themes: `_image_tint` is read but not drawn yet (ViceHook can't tint a picture). A
+  rounded corner needs ViceHook 0.11.0 or later (an older one draws it square); a picture cut to a rounded box, or to
+  its box (cover, tile), has an edge about 4 pixels soft (ViceHook's mask is a grid). Font files and fonts by name
+  need ViceHook 0.15.0 or later, sounds 0.14.0; where ViceHook can't measure a font, Kerosene estimates its widths
+  a little wide. Animated GIFs need ViceHook 0.15.0 or later too. Checked in game (17 Dec): the style
+  engine, the controls and select styles, a folder theme importing Neon Glass with variables, Bahnschrift, rows as
+  cards, the menu's place, live edits and every sound.
+- Theme Studio: checked in game (18 Dec), and so are GIFs (a banner, switches) and fonts (a font file for the
+  headings, weights and italic) (18 Dec). Its export, particles, the backdrop, pictures on every other part and
+  Workshop themes with fonts and sounds: checked in the simulator, kws and the website's tests. Pricedown stays the title's letter
+  pictures (no weights or italic). The Studio writes its theme's file again as you
+  change it, so comments you add by hand there aren't kept (its keys are). Fonts by name need ViceHook 0.15.0 or
+  later.
+- Checked in game (17 Dec): API Test's automatic run passes (every call of addon API 1.3: widgets, drawing, pictures,
+  hotkeys, input, events, services); the game's events and named events; and services and dependencies with Wallet
+  and Bounties (start order, a bounty paid and a snack bought through Wallet's services, both stopped and back with
+  Wallet's switch, Bounties waiting with the reason when Wallet.asi is out). The Workshop installing an addon with the
+  library it needs is checked in the simulator, until a library is listed.
+- Mission events need game build 1.0.2.1 and cost a short hitch every few seconds while an addon listens (ViceHook
+  searches the game's scripts for them). With a ViceHook older than 0.14.1 (not the one in the zips) there are none,
+  and plugins' and Lua mods' events don't reach addons. Save events are only the free-roam autosave: that's what ViceHook
+  can see.
+- Under larp, Vodka and SHADDER the game holds the mouse pointer in the middle of the window for looking around: an
+  addon reads the mouse's buttons and wheel, but not where it points, until their cursor lock (F6) lets it go.
+
+### Developer notes
+
+- **tools/workshop/kws.mjs** (Node 18+, nothing to install): keygen (the signing key, its public half into
+  src/workshop_keys.inc), server-key (the one-line value for the website's secret), inspect (an .asi's exports, imports,
+  manifest and requirement lines), and a self-contained Workshop the simulator's tests publish from. `tools/workshop/test.mjs` is its
+  self-test.
+- **Simulator, HUD widgets**: a run of its own (KEROSENE_SIM_HUD=1, tests/sim/hud_test.cpp): an addon's speedometer, round minimap,
+  world marker and wrapped notes; redraw rates and on-demand drawing, the addon's own switch, the menu, clean recording
+  mode, every Settings > HUD Widgets row and its settings.ini line, pictures from pixels and files, a draw that crashes.
+  ViceHook's newer overlay calls are the simulator's, written into the frame's drawing for render.py.
+- **Simulator, addon hotkeys and input**: a run of its own (KEROSENE_SIM_INPUT=1, tests/sim/input_test.cpp): two
+  addons' hotkeys by key, combination and pad combo; held, repeated and released; polled; paused; in the menu; defaults
+  that clash; rebinding from Settings > Hotkeys > Addon Hotkeys and from the addon's own page, refusals and Right;
+  settings.ini; key_state, typed text, pad and mouse, mouse_in_hud; input_capture and block_key, and the other addon's
+  hotkey waiting meanwhile. tests/sim/run_sim.sh runs the HUD and input runs too.
+- **Simulator, events**: a run of its own (KEROSENE_SIM_EVENTS=1, tests/sim/events_test.cpp) with a stand-in for
+  ViceHook's event bus: on ViceHook 0.14.0 Kerosene subscribes to nothing there, even with addons listening to
+  everything; on 0.14.1 only to what they ask for, and lets go when they stop; every game event and its data, named events between two addons (sender, patterns, never back to
+  the sender, never twice when the bus hands them back), from a Lua mod, Kerosene's events onto the bus, refused names
+  and JSON, the queue's cap, unsubscribing, an addon going away, and json_get / json_quote. tests/sim/run_sim.sh runs it.
+- **Simulator, services and dependencies**: a run of its own (KEROSENE_SIM_SERVICES=1, tests/sim/services_test.cpp):
+  start order in a module scan whatever the order found, every reason to wait, Addon Settings' rows, calls (replies,
+  own codes, faults, nesting, the depth limit, from a job, in a dependency's init and shutdown), interfaces, the
+  lookups and built-ins, the four events and when they come, a library switched off and on, a rival, a dependency
+  installed later, a module gone, `kerosene.call` from a Lua mod, and the shutdown order; then examples\library-addon,
+  built from its own sources, run the same way. The Workshop runs install an addon that needs a library.
+- **Simulator, the API Test addon**: KEROSENE_SIM_APITEST=1 (tests/sim/apitest_test.cpp) builds examples\api-test-addon
+  into the simulator as it is, both addons: every one of its checks must pass, before and after its stress tests at
+  their biggest, and its by-hand pages are driven too. The simulator now knows when the player sits in the driver's
+  seat of the car it gave them.
+- **Simulator**: the Workshop runs (KEROSENE_SIM_WORKSHOP=1 and 2) against a test kerosene.gg
+  (tests/sim/workshop_fixture.mjs): consent, browse, preview, a tampered file, installs, taking over a hand-installed
+  addon, API 1.3, settings kept through an update and Remove, Update All, a replayed and a forged catalog, a
+  revocation, removal, offline, and a second session. With KEROSENE_WEBSITE set, a third run installs the real addons
+  from the list the website makes from its own listings. The simulator's FindFirstFileW finds files now, so theme files
+  are listed there too.
+- `update_vicehook.cmd` (`update_vicehook.ps1`) fetches ViceHook's official release into `build\` and refreshes
+  `sdk\vicehook` (headers, `ViceHook.def`, and `VERSION`, which says which release it is); `source` builds it from your
+  own checkout instead. `release.bat` refuses a ViceHook.dll or loader without ViceHook's version info.
+- The website makes the game's list (its `src/lib/workshop/game.ts`, served at `/workshop/v1/`): it needs the signing
+  key as the secret `WORKSHOP_SIGNING_KEY` (`node tools/workshop/kws.mjs server-key` prints it). Its Workshop admin
+  shows what's in the game under Settings > In the game, and `/workshop/v1/status.json` says why a listing isn't.
+  docs/WORKSHOP.md has the rules a release must follow to be listed.
+- `tools/export_menu.sh` builds the simulator with `workshop_test.cpp`, `hud_test.cpp`, `input_test.cpp`,
+  `events_test.cpp`, `apitest_test.cpp` and `services_test.cpp` too (it wouldn't link without them).
+- `tools/addon_api_ref.py` holds the addon API's return codes, types, flags and constants once, and writes both their
+  part of ADDONS.md and the website's `src/data/addonApiRef.ts`, so the two can't drift apart.
+- A HUD widget's anchor that isn't a `KEROSENE_ANCHOR_*` is logged (it still starts at the top left). ADDONS.md and the
+  header now say what `register_hotkey` does with a default it can't use (made without it, logged), that `#` on a string
+  counts its bytes, and that JSON deeper than 64 levels isn't read.
+- `addons.cpp` watches the game itself for the player, vehicle, wanted and save events (PLAYER_PED_ID,
+  IS_PED_DEAD_OR_DYING, GET_VEHICLE_PED_IS_USING, GET_PLAYER_WANTED_LEVEL and ViceHook's autosaveRunning, once a frame,
+  only while an addon subscribes to one). It must not subscribe on ViceHook's bus for them: on ViceHook 0.12.0 to
+  0.14.0 any subscription there makes ViceHook look for the mission state twice a second by searching the script heaps
+  (100 to 300 ms on 1.0.2.1), and the game stutters (seen in game on 2026-12-17, when Kerosene subscribed "*" at
+  start). On ViceHook 0.14.1 and later (getHookVersion) it subscribes `mission_started` / `mission_ended` by name only
+  while an addon wants missions, and `"*"` only while an addon has a named subscription, and unsubscribes when they
+  stop. Addons' own events it sends on the bus while listening are remembered for 5 s, so the copy the bus hands back
+  isn't delivered twice. Sending never subscribes.
+- Services and dependencies (`addons.cpp`): load() marks an addon Waiting, and `resolve()` starts every waiting one
+  whose requirements run, again and again until none can (at the end of the module scan: `addons::scanBegin`/`scanEnd`
+  around instance.cpp's scan); an addon that ran before starts on a fresh record. `retire` unpublishes its services,
+  tells the others at once, and stops the addons that require it (latest started first). `guarded` now counts the time
+  of calls into other addons inside a call as theirs. The website reads each addon .asi's manifest id and
+  `kerosene_addon_requires` (`asiFacts` in game.ts; its pack rules are 3, so every zip is read again) into the game's
+  list as `addon_id` and `requires`; kws does the same, and refuses a requirement line Kerosene couldn't read.
+  `Makefile.sim` and `run_sim.sh` build examples\library-addon as shared libraries for the services run
+  (KEROSENE_SIM_EXAMPLES).
+- `src/pixtex.cpp` (new): pictures from pixels from memory or through PNG files; simulator
+  `KEROSENE_SIM_HUD=2` checks the file path (and reads its PNGs back).
+- The style engine (`src/ui.cpp`): `Style g_styles[]`, one per `Part`, built by `buildStyles()` at the end of
+  `applyTheme()` (today's keys first, mapped to what drawMenu drew, then the file's `<part>_<property>` keys through
+  `splitKey`/`styleKey`/`styleResolve`, then `corner_radius`; heights and text sizes go back into `th::` for the rest
+  of Kerosene). drawMenu draws every part through `drawBox` (`drawShadow`, `drawFill`, `drawPicture`, `drawBorder`) and
+  `label`; a square box with a colour, gradient or stretched picture is the same `rect`/`vgrad`/`hgrad`/`drawImage`
+  calls as before. Rounded shapes are polygons in window pixels (`RBox`, `outline`, `clipToBox`, at most 56 points),
+  drawn with ViceHook's drawPoly; while the menu's column is drawn, `rect()` cuts anything reaching into a rounded
+  corner to the menu's outline (`g_clip`). Pictures that need cutting go through a cached mask grid (`maskGrid`, the
+  last 8, 512 x 512). The menu's layout is worked out before drawing, so the glow and the corners know this frame's
+  height (the glow used last frame's).
+- The Theme Studio (`src/studio.cpp`): its pages are dynamic menus whose rows write theme keys through `set()`, which
+  keeps the spelling the theme already uses (`ui::themeKeyId`: `panel` and `panel_color` are one key) and writes
+  today's colour keys as colours (they know neither `none` nor `accent`). The keys go to the theme engine with
+  `ui::themeOverride()`, so `applyTheme()` builds the look from them instead of the file (the live reload leaves that
+  file to the Studio, which watches it itself); `ui::themeValue()` gives what the theme in effect draws for any key
+  (before text, size and menu scales, as the file would say it), so every row starts at what's on screen. Undo keeps
+  whole key lists (50); a Studio page is built again when a change comes from elsewhere (Undo, Auto Colors, a reset:
+  `g_gen`). The menu framework gained
+  `Menu::swatch()` (a colour chip before a row's value) and words for a number row's value (`val()` on an integer or
+  real row: Square, Pill, Auto, At Once).
+- Particles (`ui.cpp`, `particles::draw`) are drawn in the banner, after the menu's last part (over the menu, inside its
+  rounded outline) or before the menu's frame (the screen). Theme pictures go through `themeImage`, which asks
+  ViceHook's `getImageInfo` once per texture and draws a GIF with `drawImageFrame` on `animHz()` when the theme sets
+  `animation_fps` or Theme Animations is off (`settings.themeAnimations`); the snow's 20 Hz clock is `animHz()` now (20 unless the theme says). A
+  Workshop theme's files: `themeFileOk` (`workshop.cpp`), `tools/workshop/themefiles.mjs` (kws, with a zip reader for
+  `kws inspect`) and the website's `theme-files.ts` (its pack rules are 4, so every zip is read again); `neon-glass` is
+  never in the game's list, like `midnight-gold`. The Studio's export writes a stored zip itself (`makeZip`, CRC-32,
+  no compression library).
+- `KEROSENE_SIM_THEME=1` draws every built-in theme, Midnight Gold, Neon Glass and test themes on six pages each and
+  checks the new keys and the Theme Studio (133 checks: particles of each area, Snow and Theme Animations apart, the animation clock, GIF frames with
+  and without `animation_fps` and with animations off, the Studio's export and its next version; and before, 114: the Studio's copy, live edits, the Color page, Undo and Redo
+  by key, the file a second later and the same drawing read back from it, pictures, sounds, a part's gradient and
+  Reset, Revert All, a hand edit, Duplicate and New From Blank; and before it 61: the controls, select styles, both indicator sides, a folder theme that imports
+  another with variables, fonts, alignment and the menu's place, and every sound); `tools/theme_compare.py` compares two runs' drawings call by call (the built-in themes
+  and Midnight Gold are the same as before the style engine, but for Midnight Gold's frame and glow, now their real
+  size), and `tools/theme_render.py` draws a run's frames as PNGs with polygons and masks.
+- Steps 2 to 4 of the Themes Revamp (`src/ui.cpp`): `select_style` presets and `indicator_side` are applied to the styles
+  before the file's own keys (so `select_*` changes a preset); `drawValue` and `badge` draw switches, sliders, lists,
+  arrows and tags from their styles (with no keys, the same calls as before); `TextScope` gives a part's font and
+  text offset to `text()` (drawTextFont) and to `estW`/`fit`/`wrap` (getTextWidthFont, kept per text, or Segoe UI's
+  advances times the font's width); `loadThemeFile` merges what a theme imports and `expandVariables` its `$names`;
+  `watchTheme` watches every file a theme read; `menuX`/`menuY`/`menuWidth` (in core.h, also used by the Spooner
+  panel and the notifications) give the menu's place; `playSfx` plays a theme's sounds through ViceHook's
+  `audioPlay`/`audioStop`. A Workshop theme's file is `theme.ini` where it has one (`firstIni`).
+- `tools/theme_keys.py` reads the parts, properties and keys from src/ui.cpp into `data/themes/keys.json`, which
+  `tools/workshop/kws.mjs` checks theme uploads against (a theme with the new keys gets `min_kerosene` 0.13.5), and
+  into the website's copy for its theme checker; `--check` says when either is out of date.
+- `src/input.cpp` is new (addons' hotkeys and input); `ui` gives it the pad reading, the pad-in-use flag and typed text
+  (collected on the keyboard handler's thread with ViceHook's keyToText, only while an addon asks for it).
+
 ## 0.13.1-alpha (2026-12-17)
 
 **Jason and Lucia stay themselves across restarts, Wear Their Look holds and can be changed, and spawning works at every point of the story.**
