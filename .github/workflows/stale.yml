@@ -23,5 +23,5 @@ jobs:
           close-issue-message: 'Closing due to inactivity. Feel free to reopen or comment if this is still an issue.'
           stale-pr-message: 'This PR has been inactive for 5 days. It will be closed in 3 days unless updated.'
           close-pr-message: 'Closing due to inactivity. Feel free to reopen once updated.'
-          exempt-issue-labels: 'pinned,keep-open,bug,feature-request,todo,backlog,in progress,reviews'
+          exempt-issue-labels: 'pinned,keep-open,bug,feature-request,enhancement,todo,backlog,in progress,reviews'
           exempt-pr-labels: 'keep-open,in-review,todo,backlog,in progress,reviews'
