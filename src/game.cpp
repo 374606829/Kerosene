@@ -26,6 +26,9 @@ constexpr uint64_t SET_MODEL_AS_NO_LONGER_NEEDED = 0xD742B065B5269106ull;
 constexpr uint64_t GET_PED_NEARBY_PEDS          = 0x8173B594DC070A03ull;
 constexpr uint64_t GET_PED_NEARBY_VEHICLES      = 0x05DEF27D30079634ull;
 constexpr uint64_t GET_SCREEN_COORD_FROM_WORLD  = 0x3374F13934AF2850ull;
+// GET_ENTITY_PLAYER_IS_FREE_AIMING_AT is true free aim only; GET_PLAYER_TARGET_ENTITY is what aim assist fills.
+constexpr uint64_t GET_ENTITY_PLAYER_IS_FREE_AIMING_AT = 0xF47CF152597E83EEull;
+constexpr uint64_t GET_PLAYER_TARGET_ENTITY            = 0x6637598F5199C222ull;
 }  // namespace id
 
 // ---- natives available? -----------------------------------------------------------------------
@@ -1359,17 +1362,58 @@ bool groundZ(Vector3 at, float* z) {
     return std::isfinite(*z);
 }
 
+// ---- aimed entity -------------------------------------------------------------------------------------
+constexpr float kAimConeDeg = 12.f;
+constexpr float kAimRange = 60.f;
+AimInfo g_lastAim;
+
+bool aimPedOk(const Entity& e) {
+    return isPed(e) && e != me() && !ENTITY::IS_ENTITY_DEAD(e) && !bodyguards::isBodyguard(e);
+    const Vector3 cam = CAM::GET_GAMEPLAY_CAM_COORD();
+    const Vector3 fwd = rotToDir(CAM::GET_GAMEPLAY_CAM_ROT(2));
+    const float cosLimit = std::cos(kAimConeDeg * 0.01745329252f);
+    float bestDist = kAimRange;
+    Entity best;
+    for (const Ped& p : nearbyPeds(kAimRange, 64)) {
+        if (p == self || !aimPedOk(p)) continue;
+        const Vector3 q = coords(p);
+        const Vector3 v = vec(q.x - cam.x, q.y - cam.y, q.z - cam.z);
+        const float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        if (len < 0.2f || len > kAimRange) continue;
+        if (!info->nearestPed.valid() || len < info->nearestDist) {
+            info->nearestPed = p;
+            info->nearestDist = len;
+        if (c >= cosLimit && len < bestDist) { best = p; bestDist = len; }
+    }
+    info->conePed = best;
+    info->cone = best.valid() ? TRUE : FALSE;
+}
 Entity aimedEntity() {
     Entity target;
     if (!PLAYER::GET_ENTITY_PLAYER_IS_FREE_AIMING_AT(player(), reinterpret_cast<Any>(&target))) return Entity{};
     return target;
 }
 
+    AimInfo info;
+    Entity e;
+    if (nativeOk(id::GET_ENTITY_PLAYER_IS_FREE_AIMING_AT)) {
+        info.free = PLAYER::GET_ENTITY_PLAYER_IS_FREE_AIMING_AT(player(), reinterpret_cast<Any>(&e));
+        if (info.free && aimPedOk(e)) info.freePed = e;
+        e = Entity{};
+        info.lock = PLAYER::GET_PLAYER_TARGET_ENTITY(player(), reinterpret_cast<Any>(&e));
+        if (info.lock && aimPedOk(e)) info.lockPed = e;
+    if (info.freePed.valid()) { info.ped = info.freePed; info.how = 1; }
+    else if (info.lockPed.valid()) { info.ped = info.lockPed; info.how = 2; }
+    else if (info.conePed.valid()) { info.ped = info.conePed; info.how = 3; }
+    if (how) *how = info.how;
+    g_lastAim = info;
+    return info.ped;
+}
+const AimInfo& lastAim() { return g_lastAim; }
 static Ped g_aimedPed;
 static double g_aimedAt = 0;
 void trackAim(double now) {
-    Entity e = aimedEntity();
-    if (isPed(e) && e != me() && !ENTITY::IS_ENTITY_DEAD(e) && !bodyguards::isBodyguard(e)) {
+    int how = 0;
         g_aimedPed = e;
         g_aimedAt = now;
     }
