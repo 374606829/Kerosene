@@ -66,6 +66,27 @@ marked **N/A**, and say what to use instead.
 - Armour Vest (0.11.0): checked in game as Jason (the vest gave 150 / 150 armour; the armour profile alone gave none).
   On a model you became the vest goes on its look: whether that gives armour isn't checked yet. If it ends with "No
   armour", ViceHook.log has every vital before and after each step (`armour:` lines): please send it.
+  Weapons is on, every limit of the player's area-lock words is lifted, not only the combat ones; while Attack Anyone is on, peds can be hurt by anyone, not only by you (their immunity checks don't say who the attacker is). A ped you
+  aim at or shoot loses its protections for good (the game may set them again later), even after the option is off.
+  Spare Story Characters spares the other lead and your group, not every mission ally. Throwing can start slowly in a
+  room, and a tenant can take more shots than a passer-by (150 health, and some hits do little near the end). Another
+  mod that hooks the same routines (bbc-mods' Free Combat) changes their first bytes: those checks are skipped and
+  ViceHook.log names them.
+  A tenant or story character you hurt or kill is muted (its lines were written for a friendly scene): the line it is
+  saying is cut, and so is any line it starts while muted; street peds aren't. Each cut comes up to a tenth of a second
+  late, so the start of a line can still be heard. Whether this also silences a hurt ped's pain sounds isn't known yet.
+  Fighting them: the IsFriendly call that gives melee its target is also asked a few times a second outside melee,
+  and what else it decides isn't known. Tried with fists, grapples and a knife on two tenants. Locking on still gives
+  the game's social options (taunt, defuse) rather than a fight: attack without locking on, as with any ped that
+  isn't hostile. With Spare Story Characters off, Jason or Lucia (whoever you aren't) can be shot and hit by a thrown
+  knife (the game takes relationship points for it), and punched and fought too, except while with you through the
+  game's meet-up: then the game never makes the other lead your melee target while alive, even once hurt (not his
+  flags, nor the friendly, group or lead checks, nor his protection; tried in the lab). Tried with Jason. Once hurt he
+  is muted like a tenant until the option goes off (or Attack Anyone does).
+  Its parts' switches (Use Weapons, Attack Anyone, Steal Cars) are split by what each check was seen
+  doing in the lab: each one alone isn't tried in game yet. With Use Weapons off and Attack Anyone on, guns may stay
+  put away in the rooms (only the melee inputs are kept from the game's disables); with Attack Anyone off, a street ped in the neighbourhood may stay
+  out of reach of your gun as well.
 - Auto Drive (0.11.0): the game's driver AI drives, so it drives like the game's traffic (Calm waits at lights; a road it
   can't route to ends with "the car isn't moving"). A car goes to the road nearest the target. Cars are checked in game;
   boats, helicopters (they land at the end) and planes (handed back to you in the air) use the game's pilot tasks with
