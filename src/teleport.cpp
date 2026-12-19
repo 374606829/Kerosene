@@ -12,10 +12,10 @@
 //     solid surface: a roof counts, as before).
 //  2. Once found, you're held just above it until the answer stays the same (more detail can still stream in, a
 //     hill's top) and the game says the collision around you has loaded, then let go with no speed.
-//  3. Water: where the game reports water above the ground found (a river, a canal, a bay), you're put on its
+//  4. Water: where the game reports water above the ground found (a river, a canal, a bay), you're put on its
 //     surface. Ground below sea level with no water reported (the sea bed) counts as the sea.
-//  4. If the ground never comes (off the map), you're put back where you started, never left in the air or dropped.
-//  5. For 2.5 s after landing you're watched: if you sink through the ground anyway (collision still loading), you're
+//  5. If the ground never comes (off the map), you're put back where you started, never left in the air or dropped.
+//  6. For 2.5 s after landing you're watched: if you sink through the ground anyway (collision still loading), you're
 //     put back on top and held again, twice at most, then taken back to where you started.
 //
 // Exact spots (a bookmark, a fixed location, coordinates with a height, Undo) go straight to their spot, held there
@@ -126,6 +126,11 @@ bool holdUntilLoaded(const Entity& e, Vector3 p, int minMs, int maxMs, const Req
         if (t >= maxMs) return false;
         WAIT(0);
     }
+constexpr float kStreetMaxGap = 40.f, kStreetMinDrop = 3.f, kStreetStep = 8.f;
+constexpr int kStreetSteps = 6;
+constexpr int kSafeNotInterior = 4, kSafeNotWater = 8;  // GTA V's GSC_FLAG_* values (unchecked in GTA VI)
+    alignas(16) float s[4] = {};
+    *out = game::vec(s[0], s[1], s[2]);
 }
 
 struct Landing { bool ok = false, water = false, seaLevel = false; float ground = 0.f, z = 0.f; int ms = 0; float heldAt = 0.f; bool gameSaid = false; };
@@ -268,7 +273,10 @@ static Result landImpl(Request r) {
         return out;
     }
     const float up = L.water && game::isPed(e) ? 0.5f : lift(e);
-    const Vector3 at = game::vec(x, y, L.z + up);
+    Vector3 surf = game::vec(x, y, L.z);
+    if (r.street && !L.water && streetBeside(e, x, y, L.ground, r.streetBelow, &surf))
+        util::log("teleport: %s: ground %.1f is a roof: the street at (%.1f, %.1f, %.1f) instead", label.c_str(), L.ground, surf.x, surf.y, surf.z);
+    const Vector3 at = game::vec(surf.x, surf.y, surf.z + up);
     game::teleport(e, at);
     face(e, r);
     release(e);
@@ -279,7 +287,7 @@ static Result landImpl(Request r) {
     if (!r.quiet) util::notify(i18n::tr(L.water ? "Teleported to %s (in the water)" : "Teleported to %s").c_str(), label.c_str());
     out.ok = true;
     out.water = L.water;
-    out.ground = L.ground;
+    out.ground = L.water ? L.ground : surf.z;
     out.z = at.z;
     return out;
 }
