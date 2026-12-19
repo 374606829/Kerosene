@@ -226,6 +226,26 @@ void setTarget(const Vector3& wp, const Vector3& carAt) {
     g_slow = false;
 }
 
+// Following the GPS route or Off-Road's straight line: true when it stopped taking the car closer (#181's recovery, from
+// the distance left rather than a route read from memory). Only time spent moving counts (queues and red lights don't),
+// and only 25 m closer is progress, so a detour (a bridge, a one-way street) is allowed 45 s of driving the wrong way.
+// Near the end, driving 40 m away again from the closest it came is past the route's end (or circling the point).
+bool lostWay(double now, float left, float speed) {
+    const double dt = g_progressAt > 0 ? std::min(now - g_progressAt, 1.0) : 0.0;
+    g_progressAt = now;
+    g_closest = std::min(g_closest, left);
+    if (left < g_progressRef - kProgressStep) g_progressRef = left, g_noProgress = 0;
+    else if (speed >= 3.f) g_noProgress += dt;
+    if (g_noProgress >= kNoProgressFor) {
+        util::log("autodrive: %.0f s driving without getting closer (%.0f m left, %.0f m at best)", g_noProgress, left, g_closest);
+        return true;
+    }
+    if (g_closest < kSlowDown && left > g_closest + kPastEnd) {
+        util::log("autodrive: driving away again near the end (%.0f m left, %.0f m at best)", left, g_closest);
+        return true;
+    }
+    return false;
+}
 void end(const char* why) {
     if (g_phase == Phase::Off) return;
     g_phase = Phase::Off;
@@ -256,9 +276,9 @@ bool driveKeyDown() {
 }
 
 // Speed or style changed in the menu: at once while driving.
-void applyChange() {
+void applyChange(bool styleChanged = false) {
     saveSettings();
-    if (g_phase != Phase::Driving) return;
+    if (g_phase != Phase::Driving && g_phase != Phase::Reversing) return;
     const Ped me = game::me();
     const Vehicle v = game::vehicle();
     if (!game::exists(me) || !driving(me, v)) return;
@@ -367,7 +387,8 @@ void tick(double now) {
             return end("Auto Drive: you've arrived");
         return;
     }
-    if (g_phase == Phase::Reversing) {  // backing out of where it got stuck
+    const bool resuming = g_phase == Phase::Reversing;
+    if (resuming) {  // backing out of where it got stuck
         if (now < g_phaseUntil && !vehicleNear(game::offset(v, 0.f, -5.5f, 0.f))) {
             VEHICLE::SET_VEHICLE_FORWARD_SPEED(v, -4.f, FALSE);
             return;
@@ -404,6 +425,7 @@ void tick(double now) {
             TASK::SET_DRIVE_TASK_CRUISE_SPEED(me, cruise());
         }
     }
+    if (resuming) return giveTask(me, v);
     // Standing still. Waiting behind another vehicle (a red light, a queue) isn't stuck: the timer only runs with nothing
     // just ahead, and then it backs up only when nothing is just behind (it backed into the car behind at red lights in
     // testing); otherwise it only gives the task again. After kMaxRetries in a row, give up. Aircraft: the task again.
