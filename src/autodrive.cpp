@@ -203,6 +203,14 @@ void giveTask(const Ped& me, const Vehicle& v) {
                                      50.f, -1.f, 300, zero, zero);
             break;
         default:
+                const int flags = s.flags | kGpsRoute;
+                TASK::TASK_VEHICLE_DRIVE_WANDER(me, v, speed, Hash(flags), TRUE);
+                TASK::SET_DRIVE_TASK_DRIVING_STYLE(me, Hash(flags));
+                TASK::SET_DRIVE_TASK_CRUISE_SPEED(me, speed);
+                util::log("autodrive: Car along the GPS route to %.0f, %.0f at %.0f km/h, style %s (%d | GPS 0x4000000)", g_wp.x, g_wp.y,
+                          speed * 3.6f, s.name, s.flags);
+                return;
+            }
             TASK::TASK_VEHICLE_DRIVE_TO_COORD(me, v, g_dest, speed, 1, 0, s.flags, kArrive * 0.5f, -1.f);
             TASK::SET_DRIVE_TASK_DRIVING_STYLE(me, Hash(s.flags));
             TASK::SET_DRIVE_TASK_CRUISE_SPEED(me, speed);
