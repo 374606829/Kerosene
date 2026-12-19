@@ -94,6 +94,24 @@ rm -rf run_wmods
 rm -rf run_new && mkdir -p run_new/mods/Kerosene && cp -r ../../data/* run_new/mods/Kerosene/
 KEROSENE_SIM_ROOT="$PWD/run_new/" KEROSENE_SIM_NEW=1 ./sim
 KEROSENE_SIM_ROOT="$PWD/run_new/" KEROSENE_SIM_NEW=2 ./sim
+# Drivetrain menu, persistence and a restart after restoring defaults.
+(
+drive_run=$(mktemp -d)
+trap 'rm -rf -- "$drive_run"' 0
+mkdir -p "$drive_run/mods/Kerosene"
+cp -r ../../data/. "$drive_run/mods/Kerosene/"
+KEROSENE_SIM_ROOT="$drive_run/" KEROSENE_SIM_DRIVETRAIN=1 ./sim
+KEROSENE_SIM_ROOT="$drive_run/" KEROSENE_SIM_DRIVETRAIN=2 ./sim
+KEROSENE_SIM_ROOT="$drive_run/" KEROSENE_SIM_DRIVETRAIN=3 ./sim
+for test in drivetrain_stability_test drivetrain_wheelbrake_test drivetrain_esc_throttle_test \
+    drivetrain_native_lift_test drivetrain_lift_lifetime_test drivetrain_lift_preview_test drivetrain_lift_flames_test \
+    drivetrain_manual_compare_test drivetrain_asr_test drivetrain_transitions_test drivetrain_rpm_test drivetrain_instruments_test drivetrain_boost_test drivetrain_fuel_test drivetrain_tuning_test drivetrain_stop_test drivetrain_power_test drivetrain_test launch_release_test drivetrain_hud_test drivetrain_routes_test; do
+    g++ -std=c++17 -O2 -Wall -Wextra -Werror "../$test.cpp" -o "$drive_run/$test"
+    "$drive_run/$test"
+done
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread ../wheel_probe_test.cpp -o "$drive_run/wheel_probe_test"
+"$drive_run/wheel_probe_test"
+)
 # Grip (0.10.3).
 rm -rf run_grip && mkdir -p run_grip/mods/Kerosene && cp -r ../../data/* run_grip/mods/Kerosene/
 KEROSENE_SIM_ROOT="$PWD/run_grip/" KEROSENE_SIM_GRIP=1 ./sim

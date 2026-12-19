@@ -195,6 +195,7 @@ void uiMain() {
     keybinds::load();
     remember::load();
     speedometer::load();
+    drive::load();
     visuals::load();
     models::load();
     bookmarks::load();
@@ -268,6 +269,7 @@ void uiMain() {
             PERF("vehicles::tick", vehicles::tick(now));
             PERF("wardrobe::tick", wardrobe::tick(now));
             PERF("teleport::tick", teleport::tick(now));
+            PERF("drive::tick", drive::tick(now));
             PERF("speedometer::tick", speedometer::tick(now));
             PERF("visuals::tick", visuals::tick(now));
             PERF("peds::tick", peds::tick(now));

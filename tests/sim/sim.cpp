@@ -2854,6 +2854,227 @@ static int newRun(int phase) {
         CHECK(open("Player") && simCount(simTexts(), "NEW") == 0, "Player: none");
     }
     printf("\n%d passed, %d failed\n", g_pass, g_fail);
+// Drivetrain menu and settings, without the game-specific gearbox or audio.
+static int drivetrainRun(int phase) {
+    Ent pl; pl.model = PLAYER_KEY; pl.h = 0.f; W[PLAYER] = pl;
+    g_pedOk.insert(PLAYER_KEY);
+    DllMain((HMODULE)0x5000, DLL_PROCESS_ATTACH, nullptr);
+    frames(60);
+    auto& cfg = drive::settings;
+    if (phase == 3) {
+        CHECK(!cfg.enabled && !cfg.hud && !cfg.preset && !cfg.fast && !cfg.pedals && cfg.coast,
+              "reset survives restart with the gearbox, HUD and controller overrides off");
+        CHECK(!cfg.asrMode && !cfg.wheelPanel && !drive::stability::config.enabled && !drive::stability::config.panel,
+              "reset survives restart with ESC, TCS and monitors off");
+        CHECK(!cfg.launch && cfg.launchTurbo && !cfg.launchPops && !cfg.up.on && !cfg.down.on && !cfg.jakeSound,
+              "reset preserves turbo spool as the inactive launch preset");
+        auto lines = util::readLines(util::dataDir()+L"drivetrain.ini");
+        auto has = [&](const char* entry) {
+            for (const auto& line : lines) if (util::trim(line) == entry) return true;
+            return false;
+        };
+        CHECK(has("drive_burble=0") && has("drive_coastBurble=0") && has("drive_style=6") && has("drive_flameStyle=0"),
+              "no burble or flames until enabled, Native Lift preset ready");
+        CHECK(has("drive_boost=0") && has("drive_fuel=0") && has("drive_pedals=0") && has("drive_brake=0") &&
+              has("drive_guard=0") && has("drive_paddles=0") && has("drive_shiftPct=0"),
+              "reset clears optional gauges and shift overrides");
+        return g_fail ? 1 : 0;
+    }
+    if (phase == 2) {
+        CHECK(!cfg.enabled && cfg.preset == 1, "saved controller binding persists when the feature is off");
+        CHECK(cfg.asrMode == 2 && cfg.asrSlip == 21 && !cfg.asrLaunch && cfg.asrLamp == 1 && cfg.wheelPanel,
+              "TCS settings survive restart even with the drivetrain disabled");
+        CHECK(cfg.rpmMode == 1 && cfg.launchPct == 61 && cfg.launchRpm == 3500,
+              "adaptive launch target persists without overwriting fixed RPM");
+        tap(VK_F7);frames(10);
+        CHECK(open("Vehicle")&&open("Drivetrain & Sound")&&open("Automatic")&&selectRow("Full Throttle Upshift",12),"automatic reopened after restart");
+        tap(VK_RIGHT);frames(30);
+        auto persisted=util::readLines(util::dataDir()+L"drivetrain.ini");
+        auto has=[&](const std::string& k){for(const auto& l:persisted)if(util::trim(l)=="drive_"+k)return true;return false;};
+        CHECK(has("shiftPct=50")&&has("guard=1")&&has("paddles=1")&&has("pedals=1")&&has("brake=1"),"automatic, manual and HUD persist");
+        CHECK(has("burble=1")&&has("gap=110")&&has("style=6")&&has("intensity=38")&&has("minRpm=5000")&&has("duration=2000"),"burble settings persist");
+        CHECK(has("flameStyle=0") && has("flameClearance=8") && has("coastBurble=0"), "flames off and optional downshift rumble off");
+        CHECK(has("boost=1") && has("boostUnits=1") && has("boostRange=19") && has("boostStyle=1") &&
+              has("boostHold=1750") && has("boostRise=175") && has("boostFall=100") && has("boostFull=100"), "boost settings survive restart");
+        CHECK(has("fuel=1") && has("fuelStyle=1") && has("fuelColor=1") && has("fuelReadout=1") &&
+              has("fuelWarning=20") && has("fuelFlash=1"), "fuel gauge settings survive restart");
+        CHECK(cfg.hudStyle == 1 && has("boostModel=2") && has("boostAssist=55"), "layout and boost source survive restart");
+        CHECK(has("airTemp=1") && has("engineTemp=1") && has("oilTemp=1") && has("engineLoad=1") &&
+              has("relativeRPM=1") && has("voltage=1") && has("temperatureUnit=1") && has("tempDecimal=1") &&
+              has("engineWarning=108") && has("oilWarning=131"), "engine readouts survive restart");
+        CHECK(!util::fileExists(util::dataDir()+L"drivetrain_test.ini"),"no profile file needed");
+        CHECK(!cfg.launchTurbo, "launch turbo sound setting survives restart");
+        CHECK(cfg.launchRelease == 1 && cfg.releasePops == 1 && cfg.firstShiftPops == 1, "launch settings survive restart");
+        CHECK(cfg.times == 1 && cfg.launchLight == 1, "timer and launch light survive restart");
+        CHECK(cfg.splitPad == 1 && !cfg.rangePad && !cfg.modePad, "explicit splitter binding survives restart");
+        CHECK(cfg.jakeSound && cfg.jake == 0, "Jake Sound opt-in survives restart without changing brake policy");
+        CHECK(cfg.launchMs == 70 && cfg.up.count == 2 && cfg.down.count == 1, "independent intervals and bursts survive restart");
+        tap(VK_BACK); frames(4);
+        CHECK(open("Stability Control (ESC)") && open("ESC Enabled") && drive::stability::config.enabled,
+              "enable both assists before global reset");
+        tap(VK_BACK); frames(4);
+        CHECK(open("Reset All to Defaults") && open("Cancel") && drive::stability::config.enabled && cfg.asrMode == 2,
+              "cancel preserves both assists");
+        CHECK(open("Reset All to Defaults") && open("Confirm Reset"), "confirm global reset inside its own menu");
+        CHECK(!cfg.enabled && !drive::stability::config.enabled && !cfg.asrMode && !cfg.launch && cfg.launchTurbo,
+              "global reset clears interventions immediately");
+        frames(180);
+        return g_fail ? 1 : 0;
+    }
+    CHECK(!cfg.enabled && !cfg.preset && cfg.coast, "drivetrain and controller shifts opt in, hold gear defaults on");
+    CHECK(!cfg.hud && !cfg.passenger && !cfg.fast && !cfg.pedals && !cfg.manualClutch &&
+          !cfg.stall && !cfg.cut && !cfg.limiter && !cfg.creep && cfg.brake == 1 && !cfg.range, "optional driving overrides default off");
+    CHECK(!cfg.launch && cfg.launchTurbo && !cfg.launchPops && !cfg.up.on && !cfg.down.on && !cfg.freePops &&
+          !cfg.limitPops && !cfg.smoke, "launch and pops off, turbo audio ready when launch is enabled");
+    CHECK(!drive::stability::config.enabled && !drive::stability::config.panel && !cfg.asrMode && !cfg.wheelPanel,
+          "ESC, TCS and wheel overlays default off");
+    CHECK(!cfg.launchRelease && !cfg.releasePops && !cfg.firstShiftPops, "classic launch, no extra pops by default");
+    CHECK(!cfg.times && !cfg.launchLight, "timer and launch light default off");
+    CHECK(!cfg.rangePad && !cfg.splitPad && !cfg.modePad, "truck controls leave the D-pad free by default");
+    CHECK(!cfg.jakeSound && cfg.jake == 0, "truck braking and Jake Sound default off");
+    tap(VK_F7); frames(10);
+    CHECK(open("Vehicle") && open("Drivetrain & Sound"), "Vehicle > Drivetrain & Sound");
+    auto back = [] { tap(VK_BACK); frames(4); };
+    CHECK(open("Controller & Keyboard") && selectRow("Controller Shifts", 20), "controller presets");
+    tap(VK_RIGHT); frames(6); CHECK(cfg.preset == 1, "controller binding changed");
+    CHECK(selectRow("Splitter Button", 20), "optional splitter button");
+    tap(VK_RIGHT); frames(6); CHECK(cfg.splitPad == 1 && !cfg.rangePad && !cfg.modePad, "bind the splitter independently");
+    back();
+    CHECK(open("Launch Control") && selectRow("Full Turbo Sound", 20) && cfg.launchTurbo, "launch turbo sound defaults on");
+    tap(VK_RETURN); frames(4);
+    CHECK(!cfg.launchTurbo && open("Reset to Defaults") && cfg.launchTurbo && !cfg.launch, "launch reset restores turbo audio only");
+    CHECK(selectRow("Full Turbo Sound", 20), "turbo sound after reset");
+    tap(VK_RETURN); frames(6);
+    CHECK(!cfg.launchTurbo && !cfg.launch && !cfg.launchPops, "turbo sound toggle is independent of launch control and pops");
+    CHECK(selectRow("Launch Interval", 20), "launch interval");
+    tap(VK_RIGHT); frames(6); CHECK(cfg.launchMs == 70, "launch interval adjusted");
+    CHECK(selectRow("Launch Release", 20), "launch release selector");
+    tap(VK_RIGHT); frames(6);
+    CHECK(selectRow("Release Pops", 20), "release burst");
+    tap(VK_RIGHT); frames(6);
+    CHECK(selectRow("1st to 2nd Pops", 20), "launch upshift burst");
+    tap(VK_RIGHT); frames(6);
+    CHECK(cfg.launchRelease == 1 && cfg.releasePops == 1 && cfg.firstShiftPops == 1 && !cfg.launch,
+          "configuring a launch leaves launch control off");
+    back();
+    CHECK(open("Tachometer & HUD") && selectRow("Acceleration Times", 20), "acceleration timer");
+    tap(VK_RIGHT); frames(6);
+    CHECK(selectRow("Launch Light", 20), "launch light");
+    tap(VK_RIGHT); frames(6);
+    CHECK(cfg.times == 1 && cfg.launchLight == 1 && !cfg.enabled, "configuring the HUD leaves drivetrain off");
+    back();
+    CHECK(open("Exhaust & Limiter") && open("Upshift Pops") && selectRow("Pops per Shift", 20), "upshift burst");
+    tap(VK_RIGHT); frames(6); CHECK(cfg.up.count == 2 && cfg.down.count == 1, "downshifts retain their own burst length");
+    back();
+    CHECK(open("Downshift Pops") && selectRow("Minimum RPM", 20), "downshift RPM threshold");
+    back(); back();
+    CHECK(open("Range & Engine Brake") && selectRow("Jake Sound", 20), "Jake Sound toggle");
+    tap(VK_RETURN); frames(6); CHECK(cfg.jakeSound && cfg.jake == 0, "Jake Sound independent of braking");
+    CHECK(open("Vehicle Equipment"), "vehicle equipment submenu");
+    back(); back();
+    CHECK(open("Exhaust & Limiter")&&open("Overrun & Burble")&&selectRow("Burble on Lift",15),"burble under exhaust");
+    tap(VK_RETURN);frames(4);
+    CHECK(open("Native Lift Flames") && selectRow("Flame Style"), "native lift visuals");
+    tap(VK_RIGHT); frames(4);
+    CHECK(open("Reset to Defaults"), "local reset of the lift flames");
+    back();
+    CHECK(selectRow("Pulse Interval",16),"adjustable pulse interval");
+    tap(VK_RIGHT);frames(4);back();back();
+    CHECK(open("Automatic")&&selectRow("Temporary Manual in D",14),"temporary manual in automatic");
+    tap(VK_RETURN);frames(4);
+    CHECK(selectRow("Full Throttle Upshift",14),"custom shift point");
+    for(int i=0;i<9;++i){tap(VK_RIGHT);frames(4);}
+    back();
+    CHECK(open("Manual & Clutch")&&selectRow("Manual Downshift Guard",14),"manual protection in manual menu");
+    tap(VK_RETURN);frames(4);back();
+    CHECK(open("Tachometer & HUD") && selectRow("Tachometer Style",12) && cfg.hudStyle==0, "classic default");
+    for (int target : {1, 2, 0, 1}) {
+        tap(VK_RIGHT);frames(4);
+        CHECK(cfg.hudStyle==target, "cycle style %d",target);
+    }
+    CHECK(open("Live Instruments") && selectRow("Show All Gauges",12), "show all gauges");
+    tap(VK_RETURN);frames(4);
+    CHECK(selectRow("Hide All Gauges",12), "hide all gauges");
+    tap(VK_RETURN);frames(4);
+    CHECK(open("Engine & Climate"), "engine data page");
+    for (const char* row : {"Engine Temperature","Oil Temperature","Outside Temperature","Engine Load","Voltage","RPM Percentage","One Decimal Place"}) {
+        CHECK(selectRow(row,14), "instrument toggle %s", row);
+        tap(VK_RETURN);frames(4);
+    }
+    for (const char* row : {"Temperature Units", "Engine Warning", "Oil Warning"}) {
+        CHECK(selectRow(row,14), "instrument adjustment %s", row);
+        tap(VK_RIGHT);frames(4);
+    }
+    back();
+    CHECK(selectRow("Pedal Bars",12),"HUD instruments");
+    tap(VK_RETURN);frames(4);
+    CHECK(open("Boost Gauge") && selectRow("Show Boost Gauge",16), "boost gauge in live instruments");
+    tap(VK_RETURN);frames(4);
+    auto defaultsSaved = [] {
+        const auto lines = util::readLines(util::dataDir()+L"drivetrain.ini");
+        auto has = [&](const std::string& k) {
+            for (const auto& l : lines) if (util::trim(l) == "drive_" + k) return true;
+            return false;
+        };
+        return has("boost=1") && has("boostModel=1") && has("boostAssist=50") && has("boostUnits=0") &&
+               has("boostRange=18") && has("boostHold=1500") && has("boostRise=150") && has("boostFall=75");
+    };
+    CHECK(defaultsSaved(), "new gauge defaults saved on first use");
+    for (const char* row : {"Boost Source", "Load Assist", "Boost Units", "Full Scale", "Peak Hold", "Rise Time", "Release Time"}) {
+        CHECK(selectRow(row,20), "change %s before reset", row);
+        tap(VK_RIGHT);frames(4);
+    }
+    CHECK(!defaultsSaved() && selectRow("Reset Gauge",20), "changed settings before reset");
+    tap(VK_RETURN);frames(4);
+    CHECK(defaultsSaved(), "Reset Gauge restores boost defaults and preserves visibility");
+    for (const char* row : {"Boost Source", "Load Assist", "Boost Units", "Gauge Style", "Full Scale", "Peak Hold", "Rise Time", "Release Time"}) {
+        CHECK(selectRow(row,16), "gauge adjustment %s", row);
+        tap(VK_RIGHT);frames(4);
+    }
+    CHECK(selectRow("GTA Turbo Signal",16), "raw level readout");
+    back();
+    CHECK(open("Fuel Gauge") && selectRow("Show Fuel Gauge",12), "fuel gauge in live instruments");
+    tap(VK_RETURN);frames(4);
+    for (const char* row : {"Fuel Readout", "Gauge Style", "Gauge Colour", "Low Fuel Warning"}) {
+        CHECK(selectRow(row,12), "fuel adjustment %s", row);
+        tap(VK_RIGHT);frames(4);
+    }
+    CHECK(selectRow("Flash Warning",12), "fuel warning control");
+    tap(VK_RETURN);frames(4);
+    CHECK(!vfuel::infinite(), "display does not enable infinite fuel");
+    back();back();
+    CHECK(open("Performance Tests")&&selectRow("Braking Distance",12),"stop measurement under performance");
+    tap(VK_RETURN);frames(4);
+    CHECK(open("Session Results"),"session results");
+    back();back();back();
+    CHECK(!cfg.asrMode && cfg.asrSlip == 20 && cfg.asrLaunch && cfg.asrLamp == 2 && !cfg.wheelPanel, "TCS defaults");
+    CHECK(open("Stability Control (ESC)") && open("ESC Enabled") && drive::stability::config.enabled, "enable ESC independently");
+    CHECK(open("Monitor Only") && drive::stability::config.monitor, "monitor corrections without applying them");
+    CHECK(open("ESC Telemetry") && drive::stability::config.panel, "wheel data on demand");
+    CHECK(open("Reset to Defaults") && !drive::stability::config.enabled && !drive::stability::config.monitor &&
+          !drive::stability::config.panel && !cfg.asrMode, "reset ESC without changing TCS");
+    back();
+    CHECK(open("Traction Control (TCS)") && selectRow("TCS Mode", 12), "TCS menu");
+    tap(VK_RIGHT); tap(VK_RIGHT); frames(4);
+    CHECK(cfg.asrMode == 2 && open("TCS Enabled") && !cfg.asrMode, "disable TCS without cycling modes");
+    CHECK(open("TCS Enabled") && cfg.asrMode == 2, "restore last TCS mode");
+    CHECK(cfg.asrMode == 2 && selectRow("Slip Threshold", 12), "shared threshold in Normal mode");
+    tap(VK_RIGHT); frames(4);
+    CHECK(cfg.asrSlip == 21 && selectRow("TCS After Launch", 12), "adjust slip and select launch policy");
+    tap(VK_RETURN); frames(4);
+    CHECK(!cfg.asrLaunch && selectRow("TCS Indicator", 12), "launch opt-out and lamp mode");
+    tap(VK_LEFT); frames(4);
+    CHECK(cfg.asrLamp == 1 && selectRow("Wheel Monitor", 12), "lamp without cut percentage");
+    tap(VK_RETURN); frames(4);
+    CHECK(cfg.wheelPanel && !cfg.enabled, "configuring wheel telemetry leaves the drivetrain off");
+    back();
+    CHECK(!cfg.rpmMode && selectRow("RPM Settings", 20), "fixed RPM is the default");
+    tap(VK_RIGHT); frames(4);
+    CHECK(cfg.rpmMode == 1 && open("Launch Control") && selectRow("Launch RPM", 20), "adaptive launch target");
+    tap(VK_RIGHT); frames(4);
+    CHECK(cfg.launchPct == 61 && cfg.launchRpm == 3500, "fixed and adaptive targets are independent");
+    back();
+    CHECK(!cfg.enabled && !cfg.fast && cfg.up.count==2 && cfg.preset==1,"main setup unaffected");
     return g_fail ? 1 : 0;
 }
 
@@ -4634,6 +4855,7 @@ int main() {
     if (const char* a = getenv("KEROSENE_SIM_AIM")) return aimRun(atoi(a));
     if (getenv("KEROSENE_SIM_VJUMP")) return vjumpRun();
     if (const char* u = getenv("KEROSENE_SIM_UPDATE")) return updateRun(u);
+    if (const char* phase = getenv("KEROSENE_SIM_DRIVETRAIN")) return drivetrainRun(atoi(phase));
     if (getenv("KEROSENE_SIM_GRIP")) return gripRun();
     if (const char* l = getenv("KEROSENE_SIM_LAYER")) return larpRun(l);
     if (getenv("KEROSENE_SIM_TP")) return tpRun();

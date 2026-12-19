@@ -4,8 +4,8 @@ rem
 rem   Double-click this file. That's it.
 rem
 rem You need Visual Studio 2022 or newer (Community is free) or the Build Tools, with the
-rem "Desktop development with C++" workload. The ViceHook SDK ships in sdk\vicehook, so nothing
-rem else has to be downloaded. To build against a different ViceHook SDK, set VICEHOOK_SDK to the
+rem "Desktop development with C++" workload. The first build fetches pinned SafetyHook sources.
+rem For offline builds see docs/DEVELOPING.md. To build against a different ViceHook SDK, set VICEHOOK_SDK to the
 rem folder that contains inc\natives.h (and optionally ViceHook.lib).
 rem
 rem   build.bat lab   a developer build with the lab in it (src\lab.cpp: lab.run commands, screenshots, key presses).
@@ -100,7 +100,11 @@ if errorlevel 1 (
 if defined LAB_FLAG (echo Building Kerosene.asi WITH THE DEVELOPER LAB ^(not for release^)...) else echo Building Kerosene.asi...
 rem /Brepro: the same source always builds the same Kerosene.asi, byte for byte (no time stamps), so a build checked
 rem (or sent to an antivirus vendor) before a release is the very file the release ships.
-cl /nologo /std:c++17 /O2 /EHsc /MT /LD /utf-8 /W3 /Brepro /D_CRT_SECURE_NO_WARNINGS %LAB_FLAG% /I"%VICEHOOK_SDK%\inc" /Isrc /Fobuild\ src\*.cpp %RES% /link /Brepro /LIBPATH:"%VHLIBDIR%" ViceHook.lib user32.lib gdi32.lib /OUT:build\Kerosene.asi > build\cl.log 2>&1
+call tools\get_safetyhook.cmd
+if errorlevel 1 goto fail
+set "SH=build\safetyhook-0.7.0"
+  cl /nologo /TC /O2 /MT /Brepro /w /c /I"%SH%" /Fo"%SH%\Zydis.obj" "%SH%\Zydis.c"
+cl /nologo /std:c++17 /O2 /EHsc /MT /LD /utf-8 /W3 /Brepro /D_CRT_SECURE_NO_WARNINGS %LAB_FLAG% /I"%VICEHOOK_SDK%\inc" /Isrc /Fobuild\ src\*.cpp "%SH%\safetyhook.obj" "%SH%\Zydis.obj" build\vehicle_audio.obj %RES% /link /Brepro /LIBPATH:"%VHLIBDIR%" ViceHook.lib user32.lib gdi32.lib /OUT:build\Kerosene.asi > build\cl.log 2>&1
 set "CL_ERR=%errorlevel%"
 rem The compiler's output is kept in build\cl.log (what failed, for a report), and shown here as before.
 type build\cl.log

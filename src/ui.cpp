@@ -4903,6 +4903,13 @@ float drawValue(const Item& it, float right, float rowY, float cy, bool sel) {
         // fill's end (none unless the theme gives it a colour, size or visible = 1). slider_size: the track's thickness.
         const Style &sl = S(PSlider), &sf = S(PSliderFill), &sk = S(PSliderKnob);
         float bw = sl.width >= 0.f ? PX(px1080(sl.width)) : th::SliderBoxW, bx = right - bw, t = fraction(it);
+        const std::string label = valueText(it);
+        if (it.type == Type::Int && it.value) {
+            const float width = estW(label, font);
+            bw = std::clamp(width + PX(32), bw, std::max(bw, th::ListBoxW + PX(32)));
+            if (width > bw - PX(28)) font *= (bw - PX(28)) / width;
+        }
+        float bx = right - bw, t = fraction(it);
         uint32_t chev = arrowColour(sel, acc);
         arrow("<", bx, cy, t <= 0.0001f ? WithA(chev, 0x40) : chev, 0);
         arrow(">", right, cy, t >= 0.9999f ? WithA(chev, 0x40) : chev, 2);

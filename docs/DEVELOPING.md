@@ -134,6 +134,18 @@ folders). Two rules keep them working on every PC: a path goes to a CALL as `"%%
 doubles every `^` in its text, so a folder like `C:\Games^1` would break; a FOR variable or `%1` goes into a variable
 first), and PowerShell is called with `-NoProfile -NonInteractive -Command` only, never `-ExecutionPolicy Bypass`
 (`release.bat` refuses it: antivirus engines flag it, and it does nothing for `-Command`).
+The Windows build links [SafetyHook 0.7.0](https://github.com/cursey/safetyhook/releases/tag/v0.7.0)
+and its bundled Zydis and Zycore into the ASI. Only the audio translation unit and SafetyHook use the latest
+MSVC language mode. The rest of the trainer still builds as C++17.
+
+For an offline build, put [the pinned source zip](https://github.com/cursey/safetyhook/releases/download/v0.7.0/safetyhook-amalgamated-zydis.zip)
+in `build\safetyhook-amalgamated-zydis.zip` before running `build.bat`. Otherwise the build
+The Makefile builds the same audio module when the Microsoft C++ headers include `<expected>` (C++23).
+Use Python 3 and recent Visual Studio 2022 headers for full audio. The Makefile accepts the same local
+archive or a path supplied with `SH_ZIP=...` and verifies it against the Windows pin. With VS 2019 headers
+or `make AUDIO=0`, it prints a notice and builds the driving controls and HUD without the vehicle
+audio and wheel callbacks. Custom exhaust sounds, smoke, TCS, ESC and wheel telemetry require the full
+See [Drivetrain & Sound](DRIVETRAIN.md) for vehicle support, settings and a test procedure.
 
 ## Research notes (what this build relies on)
 

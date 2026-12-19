@@ -2113,6 +2113,10 @@ int connectedFamily() {
 
 void padSeen() { g_padSeen = true; }
 
+bool drivingMask(unsigned int hide) {
+    static bool owned = false;
+    if (!hide && !owned) return true;
+        }
 void keepFromGame() {
     const ULONGLONG now = GetTickCount64(), until = now + 400;
     g_lastKeep = now;
@@ -2293,6 +2297,7 @@ bool blockKey(int vk) {
     g_simBlocked.push_back(vk);
     return true;
 }
+bool drivingMask(unsigned int) { return false; }
 void shutdown() {}
 }  // namespace pads
 
