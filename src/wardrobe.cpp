@@ -679,6 +679,72 @@ void applyList(const std::string& list, std::string what) {
         ui::refresh();
     });
 }
+// ---- Wearing Now's Off rows and the clothes from before Take Off Everything (0.14.0, from MaximiliumM's pull request #83) ----
+// #83 found two holes, both still there in 0.13.5:
+//  - Wearing Now dropped a piece from its list once it was taken off, so putting it back meant finding it again under
+//    Clothing. A piece switched off there now stays on its row as Off (the rows are in name order, so nothing moves and the
+//    cursor stays on it), and selecting it puts that same piece back on.
+//  - Put Clothes Back dressed Jason or Lucia from the wardrobe's worn flags, which don't hold everything the game has on
+//    them (a story outfit's clothes, pieces with no catalog entry: on #83's save Lucia had 9 pieces on and got 2 back).
+//    0.12.0 brought back the game's own accessories and hair, but no clothing the wardrobe doesn't list, and only until the
+//    game was restarted or a piece changed in between. Take Off Everything now keeps every piece the way Save Current As
+//    does (storySaveList: the wardrobe's, Kerosene's, and every piece 1:1 with its key), and Put Clothes Back wears that
+//    with the outfit job (wearOutfit), so what came off comes back, after a restart too. After Take Off Everything,
+//    Wearing Now lists those pieces Off as well, to put back one at a time.
+// Kept per character in outfits.ini (jason_wearing_off / lucia_wearing_off: =item:category[:key] tokens; jason_undressed /
+// lucia_undressed: an outfit list) and cached here, so Wearing Now, rebuilt within a second of any change, reads no file.
+// Forgotten once the character is dressed again (an outfit, Put Clothes Back, Restore Story Outfit) or every piece is back
+// on. Changes from #83: the saved-outfit list and its 1:1 pass instead of a dressing of its own (keyless pieces included);
+// a piece is listed Off only once it is off (a job after the take-off checks; #83 listed it when the job ended, even when
+// the game kept it on); Take Off Everything after putting some pieces back keeps the first set; the Off rows wait while a
+// Wear Their Look look is on (it keeps its own pieces); Take Off Everything and Put Clothes Back stay two rows (Put Clothes
+// Back also resets a look and dresses from the wardrobe, which one row would hide while dressed).
+struct Dressing {
+    bool loaded = false;
+    std::vector<metaped::Worn> off;  // switched off in Wearing Now
+    std::string undressed;           // the outfit list from just before Take Off Everything ("": none kept)
+    std::vector<metaped::Worn> set;  // its pieces, 1:1
+};
+Dressing g_dressing[3];  // 1 Jason, 2 Lucia
+int leadIndex(const std::string& who) { return who == "Jason" ? 1 : who == "Lucia" ? 2 : 0; }
+std::string dressingKey(int i, const char* what) { return std::string(i == 1 ? "jason_" : "lucia_") + what; }
+std::vector<metaped::Worn> exactPieces(const std::string& list) {
+    std::vector<metaped::Worn> v;
+    for (const std::string& t : util::split(list, ',')) exactToken(util::trim(t), &v);
+    return v;
+}
+Dressing& dressing(int i) {
+    Dressing& d = g_dressing[i];
+    if (!d.loaded && i) {
+        util::Ini ini;
+        ini.load(outfitsPath());
+        d.off = exactPieces(ini.get(dressingKey(i, "wearing_off")));
+        d.undressed = ini.get(dressingKey(i, "undressed"));
+        d.set = exactPieces(d.undressed);
+        d.loaded = true;
+    }
+    return d;
+}
+void saveDressing(int i) {
+    const Dressing& d = dressing(i);
+    util::Ini ini;
+    ini.load(outfitsPath());
+    std::string off = exactTokens(d.off);
+    if (!off.empty() && off[0] == ',') off.erase(0, 1);
+    ini.set(dressingKey(i, "wearing_off"), off);  // empty: saveOutfits leaves the key out
+    ini.set(dressingKey(i, "undressed"), d.undressed);
+    saveOutfits(ini);
+}
+void forgetDressing(const std::string& who) {
+    const int i = leadIndex(who);
+    if (!i) return;
+    Dressing& d = dressing(i);
+    if (d.off.empty() && d.undressed.empty()) return;
+    d.off.clear();
+    d.undressed.clear();
+    d.set.clear();
+    saveDressing(i);
+}
 void rememberOriginal() {
     // 0.12.0 (#149): never a look from Wear Their Look, a model, or a lead with no head or body as "Original Outfit"
     if (wearlook::active() || game::transformed() || failsafe::health(storyPed(), whoMale()) == 0) return;
@@ -3990,6 +4056,69 @@ void storyLiveOff(uint32_t item, uint32_t cat, std::string name) {
     });
 }
 
+// Wearing Now (0.14.0, #83): a piece taken off here is listed Off once it is off (the job after the take-off looks; one
+// the game keeps on, or a hair the game keeps, is never listed). Not while a look from Wear Their Look is on: it keeps the
+// pieces taken off it itself.
+void wearingOff(uint32_t item, uint32_t cat, const std::string& name, int kind) {
+    const Ped sp = storyPed();
+    const int lead = wearlook::active() ? 0 : leadIndex(whoName());
+    metaped::Worn was{};
+    bool found = false;
+    if (lead && alive(sp))
+        for (const metaped::Worn& x : everyPiece(sp))
+            if (x.item == item) { was = x, found = true; break; }
+    if (kind == 0) setPiece(item, name, false);
+    else storyLiveOff(item, cat, name);
+    if (!found) return;
+    jobs::post((i18n::tr("Undressing") + " " + whoLabel()).c_str(), [sp, was, lead] {
+        if (!alive(sp)) return;
+        const std::vector<uint32_t> on = itemsOf(everyPiece(sp));
+        Dressing& d = dressing(lead);
+        if (std::find(on.begin(), on.end(), was.item) != on.end() || std::any_of(d.off.begin(), d.off.end(), [&](const metaped::Worn& x) { return x.item == was.item; }))
+            return;
+        d.off.push_back(was);
+        if (d.off.size() > 64) d.off.erase(d.off.begin());  // a list nobody reads back to the start
+        saveDressing(lead);
+        ui::refresh();
+    });
+}
+// An Off row selected: that same piece back on. The wardrobe's own goes on through the wardrobe (its build, so the body is
+// hidden under it the game's way); another catalog piece as Kerosene's (kept over later changes, as when it was picked in
+// Clothing); anything else by the key it was worn with.
+void wearingOn(const metaped::Worn& w, const std::string& name) {
+    const Ped sp = storyPed();
+    const int lead = leadIndex(whoName());
+    if (catalog(w.item) && owned(w.item)) setPiece(w.item, name, true);
+    else {
+        failsafe::beforeChange("a Wardrobe change");
+        keepOff("you put something on");
+        const std::string who = whoLabel();
+        jobs::post((i18n::tr("Dressing") + " " + who).c_str(), [sp, w, who, name] {
+            if (catalog(w.item)) return void(wearOnPed(sp, who, w.item, name));
+            metaped::PieceKey k = w.key;
+            std::vector<uint32_t> missing;
+            const bool on = alive(sp) && (w.keyAt >= 0 || builtKey(sp, w.item, &k)) && wearKeys(sp, {k}, &missing) > 0 && missing.empty();
+            if (on) util::notify("%s: %s", who.c_str(), name.c_str());
+            else util::notify(i18n::tr("%s: %s didn't go on. Try again").c_str(), who.c_str(), name.c_str());
+        });
+    }
+    if (!lead) return;
+    jobs::post((i18n::tr("Dressing") + " " + whoLabel()).c_str(), [sp, w, lead] {
+        if (!alive(sp)) return;
+        const std::vector<uint32_t> on = itemsOf(everyPiece(sp));
+        if (std::find(on.begin(), on.end(), w.item) == on.end()) return ui::refresh();
+        Dressing& d = dressing(lead);
+        const size_t was = d.off.size();
+        d.off.erase(std::remove_if(d.off.begin(), d.off.end(), [&w](const metaped::Worn& x) { return x.item == w.item; }), d.off.end());
+        bool changed = d.off.size() != was;
+        if (!d.set.empty() && setMissing(sp, d, on).empty()) {  // every piece Take Off Everything took off is back on
+            d.undressed.clear(), d.set.clear(), changed = true;
+            util::log("wardrobe: %s's clothes from before Take Off Everything are all back on: forgotten", lead == 1 ? "Jason" : "Lucia");
+        }
+        if (changed) saveDressing(lead);
+        ui::refresh();
+    });
+}
 // ---- Body Layers (0.12.1, from Syarx's pull request #66) -----------------------------------------------------------
 // Wardrobe > Body Layers: the layers of Jason's or Lucia's body that aren't clothing (pubic and body hair, brows and
 // lashes, skin details, colouring, make-up...), one row each: select one to take it off, again to put it back. The idea
