@@ -1,3 +1,9 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include <cassert>
+#include <cstdio>
+#include <limits>
+using namespace drive;
+
 static bool shift(Options c, Input x, bool up, int rpm) {
     Command out;
     Rhythm rhythm;

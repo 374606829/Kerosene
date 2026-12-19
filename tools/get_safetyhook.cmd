@@ -1,3 +1,4 @@
+@echo off
 rem Extract only the pinned SafetyHook source archive. Place the zip in build\ for offline builds.
 setlocal EnableExtensions
 cd /d "%~dp0.."
@@ -6,6 +7,8 @@ set "ARCHIVE=build\safetyhook-amalgamated-zydis.zip"
 set "AUDIO_BUILD=build\safetyhook-0.7.0"
 set "AUDIO_URL=https://github.com/cursey/safetyhook/releases/download/v0.7.0/safetyhook-amalgamated-zydis.zip"
 set "AUDIO_HASH=505d4c07ec1c5b94a17f3906ca86afbe1264e738d8becaa244866694c6200c2c"
+rem Already unpacked (checked against the pin when it was): nothing to do, so a rebuild doesn't wait on PowerShell.
+if exist "%AUDIO_BUILD%\safetyhook.hpp" if exist "%AUDIO_BUILD%\safetyhook.cpp" if exist "%AUDIO_BUILD%\Zydis.c" if exist "%AUDIO_BUILD%\Zydis.h" exit /b 0
 powershell.exe -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference='Stop'; $zip=$env:ARCHIVE; $sha=$env:AUDIO_HASH;" ^
   "if (!(Test-Path -LiteralPath $zip)) {" ^

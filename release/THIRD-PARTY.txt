@@ -31,9 +31,13 @@ Fix Game Weather (used as research; 0.13.0) - the launch build's stuck weather
   - larp (larpcity 1.3.1's experimental weather fix): the hold check and the season switch it calls.
   Each address was found again in game_scarlett_master.exe 1.0.2.1 and is checked in the running game before use
   (research/weather/FIX-NOTES.md). No code of theirs is in Kerosene: src/weatherfix.cpp is its own.
+
+No Restricted Areas (0.14.0, from artinMirzay's pull request #290; used as research) - the limits some places put on
+the player
   - fxceless, bbc-mods' Classic Mode "Free Combat" (GPL-3.0, https://github.com/fxceless/bbc-mods): the 1.0.2.1
     addresses, arguments and answers of the area, weapon, friendly, bullet and damage checks, the IsFriendly calls of
     aiming and firing, the player's area-lock words and stored flags, and the ped protections and health locks.
+  - VISE by letilav0 (MIT): ResolvePed and the speech natives' use in this build.
   Each address was found again in game_scarlett_master.exe 1.0.2.1 and is checked in the running game before use.
   No code of theirs is in Kerosene: src/restricted.cpp is its own.
 
@@ -221,8 +225,20 @@ Character widths - Selawik by Microsoft (SIL Open Font License 1.1)
   open font Microsoft made to Segoe UI's metrics (Regular and Bold, interpolated for Semibold). Only those numbers are
   used; no font file is shipped. https://github.com/microsoft/Selawik
 
+Drivetrain & Sound (0.14.0, from Daniel210191's pull request #211) - VIper Manual Transmission by viper-community
+  (GPL-3.0-or-later, used as research)
   https://github.com/viper-mods/mod-manual-transmission/tree/95351f92de6c72fbef35319b8b13ee540210e335
+  Credit for the driving concepts and its research into the game's transmission, engine, pedal and exhaust data (the
+  gearbox's fields and the transmission update for game build 1.0.2.1). VIper credits bobinson for the original
+  request, tuning and playtesting. No VIper code is included, and it isn't loaded or needed: Kerosene's code
+  (src/drivetrain*.cpp, src/drivetrain/vehicle_audio.cpp) is its own.
+
+SafetyHook 0.7.0 by cursey (Boost Software License 1.0), with Zydis and Zycore (MIT)
   https://github.com/cursey/safetyhook/releases/tag/v0.7.0
+  Drivetrain & Sound's game callbacks (exhaust and turbo sound, wheel speeds, the dashboard values, ESC's wheel
+  correction) are SafetyHook mid-function hooks, linked into Kerosene.asi with its bundled Zydis and Zycore. Each is
+  put in only after the game's bytes at its place are checked, and taken out when Kerosene stops. Licences below.
+
 SafetyHook (https://github.com/cursey/safetyhook)
 
 Boost Software License - Version 1.0 - August 17th, 2003

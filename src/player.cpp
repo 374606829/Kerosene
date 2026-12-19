@@ -337,6 +337,7 @@ Boost g_boost;
 
 void boostIdle(Boost& b) { b.integ = 0.f; b.ramp = 0.f; }
 }  // namespace
+
 #include "indoor_sprint.inl"
 
 void runBoost(const Ped& p, float mult, float dt) {
@@ -1172,7 +1173,9 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .toggle("Sprint Indoors", &S.indoorSprint,
                 "Use normal outdoor movement indoors. Keep your sprint binding and stick sensitivity. Scripted actions can still restrict movement.",
                 changed(&State::indoorSprint))
+        .markNew("0.14.0");  // Daniel210191's #296
     if (!indoorSprint::supported) ui::get(movementM).na();
+    ui::get(movementM)
         .toggle("Super Jump", &S.superJump, "Jump to the height set below and keep your run. You can't be hurt by "
                 "the jump or the landing.", changed(&State::superJump))
         .markNew("0.11.0")

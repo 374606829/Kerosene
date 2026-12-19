@@ -116,6 +116,7 @@ void transformTick(double now);               // UI fiber, every frame: visibili
 
 bool deleteEntity(Entity& e);                 // mission entity + DELETE_*; true if it is gone
 bool spawnedByKerosene(const Entity& e);      // made by createPed / createVehicle this session (World's Clear Area clears these)
+bool streetEntity(const Entity& e);           // the street's own (population types 1-5) or Kerosene's: not a mission's or a scene's
 bool createVehicle(uint64_t key, Vector3 pos, float heading, Vehicle* out);  // worker fiber only (waits)
 bool createPed(uint64_t key, Vector3 pos, float heading, Ped* out);          // worker fiber only (waits)
 bool createHelperPed(uint64_t key, Vector3 pos, float heading, Ped* out);    // the same, addons not told (a ped Kerosene uses and deletes)
@@ -133,6 +134,10 @@ struct AimInfo {
     float nearestDist = 60.f;                  // metres from the camera; cone range until a nearest ped is seen
     float nearestAngle = 0.f;                  // degrees from the camera's forward direction
     Entity ped;                                // the first valid ped in the chain
+    int how = 0;
+};
+Entity aimedEntity();                          // what the player is free-aiming at (any entity)
+Entity aimedPed(int* how, bool cone);          // a ped: free aim, then lock-on, then (cone) a narrow cone; #90
 const AimInfo& lastAim();                      // diagnostics from the last aimedPed() probe
 void trackAim(double now);                     // every frame: remembers the last live ped you aimed at
 Ped recentAimedPed(double maxAge);             // the ped you're aiming at, or aimed at within maxAge seconds
@@ -502,6 +507,8 @@ void pieceOn(const Ped& p, const metaped::Worn& piece);       // a piece put on 
 void pieceOff(const Ped& p, uint32_t item);                   // a piece taken off p (one put on over the look, or the look's own)
 bool customized();                                            // the lead you are wears a look you changed
 bool lookOn(const Ped& p);                                    // lead p wears a look (0.13.1)
+void recordBack(int w);                                       // 0.14.0: lead w's own head and body written back into what the game keeps for them (worker fiber)
+bool recordHolds(const Ped& p);                               // 0.14.0: what the game keeps for lead p still holds a look
 bool bake(const Ped& p);                    // worker fiber: a change to the look's clothes was made: the look built again as a whole (false: it didn't hold, the look is back as it was)
 bool applying();                                              // the look is being put on now
 void resetLook();                                             // your changes dropped, the look on again as the game makes it (a job)
@@ -619,6 +626,7 @@ struct Request {
     float headingRad = 0.f;
     bool remember = true;       // Undo Last Teleport comes back to where you were
     bool quiet = false;         // no "Teleported to" notification (the log line is still written)
+    bool onSurface = false;     // Exact: to.z is a floor (a hotel's door, #84): the mover's own height above it is added
     bool street = false;        // Ground: a roof gives way to the street beside the building (a Locations place's pin, #84)
     bool streetBelow = false;   // street: a walkable roof (the safe spot is on it) is asked again from below; not on hills
 };
@@ -712,6 +720,9 @@ namespace weapons  {
 int buildMenu();
 std::vector<uint32_t> carriedList(const Ped& p);  // the weapons on p's body (what its wheel shows)
 bool giveTo(const Ped& p, uint32_t weapon);        // worker fiber: one weapon onto p's body (no swap, nothing thrown)
+bool longGun(uint32_t weapon);                     // carried as a long gun (rifle, shotgun, SMG...), not a handgun
+bool equip(const Ped& p, uint32_t weapon);         // worker fiber: into p's hands, waiting until it's there (false: it isn't)
+bool clearGuns(const Ped& p);                      // worker fiber: every gun on p's body taken off (no drops); false: some stayed
 void tick(double now);
 std::string inventory(const Ped& p);
 void testImpact(int mode);

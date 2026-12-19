@@ -7,6 +7,7 @@
 // Translations (0.10.0): vehicle, version and category names in the selected language, by xuanwoa (github.com/xuanwoa,
 // pull request #15).
 #include "kerosene.h"
+#include "drivetrain.h"
 
 #include <map>
 
@@ -877,7 +878,11 @@ std::string placementProbe(const std::string& model) {
 float baseHeight(const Entity& v) { return footprint(game::modelOf(v)).bottom; }
 
 void bodyBounds(const Vehicle& v, Vector3& lo, Vector3& hi) {
+    const Footprint f = footprint(game::modelOf(v));
+    lo = f.lo;
+    hi = f.hi;
 }
+
 int buildSpawner() {
     int id = ui::create("Vehicle Spawner", "vehicle_spawner");
     g_catMenu = ui::create("Category", "vehicle_category");
@@ -1019,7 +1024,9 @@ int buildSpawner() {
     return id;
 }
 
+// #211: Drivetrain & Sound drives a car's gearbox only in road vehicles (not boats, aircraft or trains).
 bool drivetrainSupported(uint64_t model) { return roadVehicle(model); }
+
 int buildOptions() {
     // 0.11.0: Vehicle (was Vehicle Options). The two things reached for in a hurry on top, then a page per kind of
     // thing: Auto Drive, what a mod shop changes (Vehicle Modifications: paint, presets, the tracker, nitrous), how it
@@ -1094,12 +1101,14 @@ int buildOptions() {
               "versions too), the tracker, a police siren and nitrous.")
         .link("Drivetrain & Sound", drivetrain, "Transmission, launch control, exhaust, controller bindings and tachometer.")
         .val([] { return i18n::tr(!drive::settings.enabled ? "Off" : drive::settings.mode ? "Automatic" : "Manual"); })
+        .markNew("0.14.0")  // Daniel210191's #211
         .link("Performance", perfM, "Engine power, top speed, grip, Max Performance, a speed boost and a dead stop.")
         .link("Vehicle Jump", jumpM, "The vehicle you drive hops 1-10 m on a key you pick, the same height on a bike or a truck.")
         .link("Protection & Repair", protM, "Indestructible, kept repaired, and fixed tyres.")
         .val([] { return g_god ? i18n::tr("Indestructible") : std::string(); })
         .link("Fuel & Keys", fuelM, "Refuel, Infinite Fuel, and starting any car without the Key Cloner.")
-        .link("Speedometer", speedo, "Your vehicle's speed on screen: units, position, peak speed and an accuracy check.")
+        .link("Speedometer", speedo, "Your vehicle's speed on screen: units, position, peak speed and an accuracy check. Drivetrain & "
+              "Sound's tachometer takes its place while it shows.")
         .val([] { return i18n::tr(speedometer::enabled() ? "On" : "Off"); })
         .action("Delete Current Vehicle", "Removes the vehicle you're in (you're put on foot first).", [] {
             Vehicle v = needVehicle();

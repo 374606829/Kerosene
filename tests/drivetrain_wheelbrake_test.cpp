@@ -1,3 +1,9 @@
+#include "../src/drivetrain_wheelbrake.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <array>
 using namespace drive::wheelbrake;
 // Fake 1.0.2.1 scratch buffers. Invoke the same checked intervention as the
 // ASI. This tests selection and lifecycle, not GTA's tyre friction model.

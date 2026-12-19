@@ -83,6 +83,8 @@ void clear(const char* why) {
     wheeldata::poll(0,0,0,live.wheels.sample);
     if (live.car.box) {
         release(live.car);
+        live = Live{};
+    }
     pads::drivingMask(0);
     requestedNeutral = requestedRestart = false;
     live.previewUntil = 0;
@@ -102,8 +104,24 @@ void controls(Live& l, Input& in, bool blocked) {
         l.preset = cfg.preset;
     }
     const int keys[][2] = {{VK_NUMPAD9, VK_NUMPAD7}, {'E', 'Q'}, {'R', 'F'}, {VK_ADD, VK_SUBTRACT}};
+    // A key you gave one of Kerosene's hotkeys (Settings > Hotkeys) stays the hotkey's: it doesn't shift or toggle too.
+    auto key = [](int vk) { return ui::keyPressed(vk) && !ui::hotkeyUsesKey(vk); };
     if (!blocked) {
+        if (key(VK_DIVIDE)) {
             cfg.mode = 1 - cfg.mode;
+            save();
+        }
+        if (key(keys[cfg.keys][0]) || (!cfg.keys && key(VK_PRIOR))) in.shift = 1;
+        if (key(keys[cfg.keys][1]) || (!cfg.keys && key(VK_NEXT))) in.shift = -1;
+        if (key('N')) in.neutral = true;
+        // The truck keys only once Range & Splitter is set (it starts Off): before, a stray Y changed that saved
+        // setting, and L or K said "Fit the equipment first", in every car.
+        if (cfg.range) {
+            if (key('L')) l.request = 1;
+            if (key('K')) l.request = 2;
+            if (key('Y')) l.request = 3;
+        }
+    }
     const Ped player = game::me();
     in.armed = cfg.armed && (WEAPON::IS_PED_ARMED(player, 4) != 0 || (buttons & 0x100 && cfg.clutch != 1 && cfg.preset != 1));
     // Let the game consume the player's own struggle input. Check before
@@ -338,7 +356,19 @@ void off() {
     previewAvailable = false;
     cfg.enabled = false;
     clear("Off");
+    save();
+}
+// Kerosene 0.14.0: just before a ViceHook reload unloads Kerosene (the script thread; natives work, nothing waits).
+// The car gets its own gearbox, pedals and pad buttons back now, before the next copy loads and mounts it; the
+// handoff record (adopt / keepsRecord) is then empty. detach() below stays for a ViceHook without unload handlers.
+void unloadNow() {
+    clear("Off");
+}
 void detach() {
+    // Unloaded while driving (ViceHook's plugin reload, an update): the gearbox goes back to its own values, unless the
+    // next copy already took this copy's record of them (adopt, drivetrain_car.cpp) and puts them back itself. Memory
+    // writes only, each checked against the car's own components first; no natives.
+    if (keepsRecord(live.car)) release(live.car);
     shutdownSound();
 }
 void tick(double seconds) {
@@ -393,6 +423,7 @@ void tick(double seconds) {
         l.driver = driver;
         l.model = model;
         l.car = sample;
+        if (adopt(l.car)) util::log("drivetrain: took over the gearbox another copy of Kerosene was driving (hot reload)");
         l.id = util::fmt("%016llx_%016llx", (unsigned long long)model, (unsigned long long)sample.plate);
         tuning::mount(l.id, model, driver, sample, in.top);
         l.factory = factory(model);
@@ -412,6 +443,7 @@ void tick(double seconds) {
         d.update(sample.ecs, wheelNow);
     } else {
         wheeldata::poll(0,0,0,l.wheels.sample);
+        l.wheels = wheeldata::Display{};
         l.traction = {};
     }
     l.equipment = cfg.range == 4 ? l.fit : cfg.range;

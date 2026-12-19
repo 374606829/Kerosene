@@ -1,3 +1,9 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include <cassert>
+#include <cstdio>
+
+using namespace drive;
+using namespace drive::tuning;
 struct Fixture {
     Options o;
     Input x;

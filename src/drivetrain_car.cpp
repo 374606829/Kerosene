@@ -1,3 +1,4 @@
+// For the VIper vehicle research, build constraints and credits, see docs/DRIVETRAIN.md.
 // Local build 1.0.2.1: re-resolve through the entity handle at each script update.
 // No retained script entities, changes to handling files or shared model data.
 #include "kerosene.h"
@@ -18,6 +19,52 @@ Address component(uint32_t rva, uint32_t ecs) {
 }
 bool valid(Address addr) {
     return addr >= 0x10000 && addr < 0x800000000000ull && !(addr & 7);
+}
+// ---- Hot reload: the gearbox's stock values, for the next copy ----------------------------------------------------
+// While Kerosene drives a gearbox it writes its gear limits (and, with low range or the splitter, its final drive) every
+// frame, and puts the stock values back when you get out or switch it off (restoreDrive). A copy that goes away while
+// you drive (ViceHook's plugin reload, an update) can't always do that first: the new copy takes the game over before
+// the old one is unloaded. The new copy would then read the old copy's limits as the car's stock ones, and that car
+// would keep them after you got out: stuck in one gear. So the stock values a copy is holding back live in a small
+// block named after the game's process (as instance.cpp's election), which no copy ever frees: the new copy finds the
+// record of the gearbox it mounts and takes it over (adopt), or, when no new copy took it, the old one puts the gearbox
+// back as it unloads (keepsRecord, main.cpp's DLL_PROCESS_DETACH through drive::detach).
+struct Handoff {
+    volatile LONG64 owner;  // the copy holding it back (its record's address in that copy's image), 0: none
+    uint64_t box;
+    uint32_t ecs, magic;
+    int lo, hi, count, first, reverse;
+    float final;
+};
+constexpr uint32_t kHandoffMagic = 0x44525654;  // "TVRD"
+Handoff* handoff() {
+    static Handoff* block = [] () -> Handoff* {
+        wchar_t name[64];
+        swprintf(name, 64, L"Local\\Kerosene.Drivetrain.%lu", GetCurrentProcessId());
+        HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Handoff), name);
+        if (!mapping) return nullptr;
+        // Never unmapped or closed: the block has to outlive this copy for the next one.
+        return static_cast<Handoff*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Handoff)));
+    }();
+    return block;
+}
+LONG64 self() {
+    static const char here = 0;
+    return LONG64(reinterpret_cast<uintptr_t>(&here));
+}
+void hold(const Car& a) {
+    Handoff* h = handoff();
+    if (!h || (h->owner == self() && h->box == a.box && h->ecs == a.ecs)) return;  // this gearbox's, already held
+    InterlockedExchange64(&h->owner, 0);  // a record nobody can match while it's written
+    h->box = a.box, h->ecs = a.ecs, h->magic = kHandoffMagic;
+    h->lo = a.stockLo, h->hi = a.stockHi, h->final = a.stockFinal;
+    h->count = a.count, h->first = a.first, h->reverse = a.reverse;
+    InterlockedExchange64(&h->owner, self());
+}
+void letGo(const Car& a) {
+    Handoff* h = handoff();
+    if (h && h->box == a.box) InterlockedCompareExchange64(&h->owner, 0, self());
+}
 int layout() {
     if (getGameVersion() != KEROSENE_GAME_BUILD || !getGameBase()) return 0;
     image = Address(getGameBase());
@@ -127,6 +174,8 @@ void restoreDrive(Car& a) {
     }
     if (a.open) clutch(a.box, true);
     a.touched = a.changedRatio = a.factorChanged = a.open = a.neutral = false;
+    letGo(a);
+}
 // 1.0.2.1: verify the same component lookup as the engine mix and the
 // final control sent by the turbo voice after its curve and smoothing.
 bool boostLayout() {
@@ -240,6 +289,7 @@ bool apply(Car& a, const Command& o, float multiplier) {
             return false;
         if (o.neutral) {
             if (!a.neutral) restoreDrive(a);
+            hold(a);  // before the first write of this stretch: the stock values, for a hot reload
             // The tachometer and the vehicle mixer share a free-rev signal.
             // Keep it out of the physical engine, even when the car is rolling.
             a.touched = a.open = a.neutral = true;
@@ -268,6 +318,7 @@ bool apply(Car& a, const Command& o, float multiplier) {
         float drive = a.stockFinal * multiplier;
         const float effective = field<float>(ratios, 4 * gear) * drive;
         if (!std::isfinite(effective) || std::abs(effective) < .0001f || std::abs(effective) > 1000.f) return false;
+        if (!a.touched) hold(a);
         a.touched = true;
         field<int>(t, 0xdc) = lo;
         field<int>(t, 0xd8) = hi;
@@ -295,10 +346,40 @@ bool apply(Car& a, const Command& o, float multiplier) {
         if (o.rev >= 0 && o.rev <= 25000) field<float>(a.engine, 0x34) = o.rev / rpmPerRad;
         if (o.overrideGas) pedal(a.control, 0xEA0151DC00000000ull, o.gas, o.tractionMs ? o.tractionMs : 55);
         if (o.overrideBrake) pedal(a.control, 0x0E83633C00000000ull, o.brake);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+bool adopt(Car& a) {
+    Handoff* h = handoff();
+    if (!h || h->magic != kHandoffMagic || h->box != a.box || h->ecs != a.ecs || h->count != a.count ||
+        h->first != a.first || h->reverse != a.reverse)
+        return false;
+    const LONG64 previous = h->owner;
+    if (!previous || previous == self() || InterlockedCompareExchange64(&h->owner, self(), previous) != previous)
+        return false;
+    // The gearbox still has the other copy's limits: its stock values are the record's, and they go back as usual.
+    a.stockLo = h->lo, a.stockHi = h->hi, a.stockFinal = h->final;
+    a.touched = a.changedRatio = a.open = true;
+    return true;
+}
+bool keepsRecord(const Car& a) {
+    if (!a.touched) return false;  // nothing written (and no block opened from DllMain for nothing)
+    Handoff* h = handoff();
+    return h && h->owner == self() && h->box == a.box;
+}
 void release(Car& a) {
     if (a.touched) {
         __try {
             if (same(a)) restoreDrive(a);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        }
+        letGo(a);  // the car is gone (deleted, despawned): nothing to put back, and nothing for the next copy either
+    }
+    a = {};
+}
+#else
 probe::Direct engineProbe(const Car&) { return {}; }
 boost::Sample turboSignal(const Car&) { return {}; }
 bool inspectCar(const Vehicle&, Car&, Input&, const char*& why) {
@@ -309,6 +390,11 @@ bool apply(Car&, const Command&, float) {
     return false;
 }
 void release(Car& a) {
+    a = {};
+}
+bool adopt(Car&) { return false; }
+bool keepsRecord(const Car&) { return false; }
+#endif
 #if !defined(_WIN32) || !defined(_MSC_VER) || defined(KEROSENE_NO_VEHICLE_AUDIO)
 void sampleDashboard(uint32_t, probe::Packet& out, Ms& now, bool& installed) {
     out = {};
@@ -334,4 +420,7 @@ const char* soundState() {
     return "Simulation";
 #endif
 }
+void shutdownSound() {
 }
+#endif
+} // namespace drive

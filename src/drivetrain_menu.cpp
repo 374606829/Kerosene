@@ -1,3 +1,7 @@
+#include "kerosene.h"
+#include "drivetrain_stability.h"
+#include "drivetrain_car.h"
+#include "drivetrain_asr.h"
 #include <charconv>
 #include <type_traits>
 #include <vector>
@@ -176,6 +180,9 @@ void load() {
     config.load(path());
     transfer(false);
     util::log("drivetrain: ready, enabled=%d automatic=%d fast=%d hold=%d launch=%d", s.enabled, s.mode, s.fast, s.coast,
+              s.launch);
+    util::onPluginUnload(&unloadNow);  // Kerosene 0.14.0: the gearbox back before a reload (drivetrain.cpp)
+}
 void save() {
     transfer(true);
     tuning::writeDefaults(config);
@@ -494,3 +501,4 @@ int buildMenu() {
     });
     return id_main;
 }
+} // namespace drive

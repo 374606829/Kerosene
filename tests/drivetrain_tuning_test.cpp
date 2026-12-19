@@ -1,3 +1,8 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include <cassert>
+#include <cstdio>
+using namespace drive;
+using namespace drive::tuning;
 static Ratios r{{0, 4.f, 2.8f, 2.f, 1.5f, 1.2f, 1.f}};
 static Input road() {
     Input x;

@@ -1,3 +1,4 @@
+#include "../src/drivetrain_stability.h"
 #include "../src/drivetrain_wheelbrake.h"
 #include <cassert>
 #include <cstdio>

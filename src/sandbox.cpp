@@ -1570,12 +1570,17 @@ void zombieTick(double now) {
 }
 
 // ---- Super Punch ----
-// A punch (or a melee weapon's hit) that lands throws what it hit. Found in game (lab `melee`, 2026-12-13): on the frame
-// a punch lands, the victim's health drops and HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(victim, attacker) turns on; the
-// attacker is IS_PED_IN_MELEE_COMBAT and GET_MELEE_TARGET_FOR_PED is the victim. A hit here is: health down since the
-// last frame, damaged by you, and you in melee (or it's your melee target, or it's within arm's reach and you haven't
-// fired for a moment): a shot from afar never counts. The flag is cleared once handled, so the next punch sets it again.
-// A standing ped is knocked off its feet first (a small force), then thrown at Throw Speed once it's a ragdoll.
+// A punch (or a melee weapon's hit) that lands throws what it hit. Found in game (lab `melee`, 2026-12-13): on the frame a
+// punch lands, the victim's health drops and HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(victim, you) turns on; you're
+// IS_PED_IN_MELEE_COMBAT and GET_MELEE_TARGET_FOR_PED is the victim. 0.14.0, from codeApe-7's pull request #227: the
+// throw starts on the hit frame (it waited for the ragdoll before: a median 512 ms in their instrumented run, Xbox Series,
+// 1.0.2.1). The hit rules are in punch_rules.h (tests/sim/punch_rules_test.cpp): a slap can set the flag without moving
+// health; a grab, tackle, takedown or strike during a hold is the game's (no throw, no shockwave); a vehicle's reach is
+// measured to its model's box, so its ends count like its doors, and a drop in its body, engine or tank condition is a
+// hit; brushing or running into one isn't; in a car it's off (a crash marks the driver and the car alike), on a bike a
+// kick still counts. A standing ped's hit reaction overrides a velocity, so a street ped is knocked down at once
+// (TASK_KNOCKED_OUT, its health given back from the knockout's 10, its tasks cleared after 0.45 s); a mission's or a
+// scene's ped gets no task: it's knocked off its feet by force first, as before 0.14.0.
 bool g_punch = false, g_punchWave = false;
 float g_punchSpeed = 30.f, g_punchUp = 0.4f;
 struct Punched {
@@ -1588,6 +1593,8 @@ struct Punched {
 };
 std::vector<Punched> g_punched;
 std::vector<punch::Sample> g_punchHistory;
+std::vector<Vehicle> g_punchCars;  // vehicles whose body could be within reach, from a wide scan 5 times a second
+double g_punchCarsAt = -1;
 Ped g_punchOwner;
 punch::Travel g_punchTravel = punch::Travel::Foot;
 double g_lastShot = 0;
@@ -1615,10 +1622,18 @@ bool inTakedown(const Ped& by, const Ped& other, int hp) {
 // The same short physics transition as the sandbox's knockdown, with the post-hit HP preserved.
 // No tasks on another player, a seated ped, or a mission character. Already falling peds need only velocity.
 struct PunchFall {
+    Ped e;
+    int hp;
+    double until;
+    bool watch = true;  // until the knockout's health drop has been seen
+};
 std::vector<PunchFall> g_punchFalls;
 
 void restorePunchHealth(PunchFall& f) {
+    if (!f.watch) return;
     const int hp = ENTITY::GET_ENTITY_HEALTH(f.e);
+    if (hp == f.hp) return;  // the knockout's drop comes on a later frame
+    f.watch = false;         // only the first change can be the knockout's: a landing or another punch is never healed
     if (hp != 10 || f.hp <= 10 || PED::IS_PED_DEAD_OR_DYING(f.e, TRUE)) return;
     ENTITY::SET_ENTITY_HEALTH(f.e, f.hp, Entity{}, FALSE, FALSE);
 }
@@ -1632,11 +1647,23 @@ void finishPunchFalls(double now, const Ped& by, bool busy, bool reset = false) 
             // Surrender task ownership as soon as a new paired animation starts, even if it ends before cleanup.
             const bool paired = !by.valid() || pairedWith(by, f.e, busy);
             if (!paired && !reset && now < f.until) { ++i; continue; }
+            if (!paired && PED::IS_PED_RAGDOLL(f.e)) TASK::CLEAR_PED_TASKS(f.e, FALSE, FALSE);  // only street peds get here
+        }
         g_punchFalls[i] = g_punchFalls.back();
         g_punchFalls.pop_back();
+    }
+}
+
+// False: no knockdown (another player, a dead or seated ped, one at 10 health or less, a mission's or a scene's ped: in
+// GTA VI IS_ENTITY_A_MISSION_ENTITY is true for every ambient ped, so the population type tells, see game::streetEntity).
 bool startPunchFall(const Ped& e, double now) {
     if (PED::IS_PED_A_PLAYER(e) || PED::IS_PED_DEAD_OR_DYING(e, TRUE) || PED::IS_PED_IN_ANY_VEHICLE(e, FALSE, FALSE, FALSE) ||
+        !game::streetEntity(e)) return false;
     for (const PunchFall& f : g_punchFalls)
+        if (e == f.e) return true;
+    const int hp = ENTITY::GET_ENTITY_HEALTH(e);
+    if (hp <= 10) return false;
+    TASK::TASK_KNOCKED_OUT(e, 0, FALSE);
     g_punchFalls.push_back({e, hp, now + 0.45});
     restorePunchHealth(g_punchFalls.back());
     return true;
@@ -1660,8 +1687,11 @@ bool throwFrom(const Entity& e, Vector3 from, double now, float speed, float up,
     p.immediate = immediate;
     if (immediate) {
         if (!ped) PHYSICS::ACTIVATE_PHYSICS(e);
+        else if (!PED::IS_PED_RAGDOLL(e) && !startPunchFall(e, now) && !PED::IS_PED_IN_ANY_VEHICLE(e, FALSE, FALSE, FALSE))
+            p.thrown = 0;  // no knockdown: kicked off its feet by force until it's a ragdoll, then thrown (as before 0.14.0)
         applyThrow(p);
     }
+    return true;
 }
 
 void punchTick(double now) {
@@ -1707,6 +1737,9 @@ void punchTick(double now) {
         } else ++i;
     }
     if (!g_punch || travel == punch::Travel::Vehicle) {
+        g_punchHistory.clear();
+        g_punchCars.clear();
+        g_punchCarsAt = -1;
         return;
     }
     const Vector3 c = game::coords(by);
@@ -1775,6 +1808,21 @@ void punchTick(double now) {
             }
     };
     for (const Ped& p : game::nearbyPeds(8.f, 24)) look(p, false);
+    // A bus's or a truck's ends are more than 6 m from its middle, so vehicles come from a 24 m scan, but only 5 times a
+    // second: kept are the ones whose box could reach you soon (3 m to spare); every frame looks at those alone.
+    if (g_punchCarsAt < 0 || now - g_punchCarsAt >= 0.2 || now < g_punchCarsAt) {
+        g_punchCarsAt = now;
+        g_punchCars.clear();
+        for (const Vehicle& v : game::nearbyVehicles(24.f, 32)) {
+            Vector3 lo{}, hi{};
+            vehicles::bodyBounds(v, lo, hi);
+            const float dx = std::max(std::fabs(lo.x), std::fabs(hi.x)), dy = std::max(std::fabs(lo.y), std::fabs(hi.y));
+            const float dz = std::max(std::fabs(lo.z), std::fabs(hi.z));
+            if (game::dist(game::coords(v), c) <= std::max(6.f, punch::reach + std::sqrt(dx * dx + dy * dy + dz * dz)) + 3.f)
+                g_punchCars.push_back(v);
+        }
+    }
+    for (const Vehicle& v : g_punchCars) look(v, true);
     if (by != game::me()) look(game::me(), false);
     g_punchHistory.swap(seen);
 }
@@ -2302,6 +2350,9 @@ void reset() {
     g_ignite = false;
     dimAll();
     g_punched.clear();
+    g_punchHistory.clear();
+    g_punchCars.clear();
+    g_punchCarsAt = -1;
     if (!g_punchFalls.empty()) {
         const Ped by = game::me();
         finishPunchFalls(0, by, by.valid() && grappling(by), true);

@@ -1398,4 +1398,5 @@ void forPeds(std::function<void(const PedFlags&)> cb) {
 }
 bool pedEspOn() { return S.ped; }
 int pedEspRange() { return S.pedDist; }
+
 }  // namespace visuals

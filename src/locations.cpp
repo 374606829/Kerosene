@@ -12,7 +12,13 @@
 //
 // Translations (0.10.0): place, region, district and category names in the selected language, by xuanwoa
 // (github.com/xuanwoa, pull request #15).
+//
+// 0.14.0, from MaximiliumM's pull request #84: a place's pin is a map position with no height, and the ground probe
+// answers the highest surface, so a building's place landed on its roof. Now it's the street beside it (teleport.cpp,
+// Request::street; not for Nature & Landmarks, where the slope is the ground). And locations_surveyed.txt
+// (id | x | y | z | heading) gives 7 walk-in hotels their street door from the game's own map data
 // (tools/gen_surveyed.py): z the floor, the heading facing the door. The calibration neither moves nor uses those spots;
+// a Fix Last Location for the same place still wins.
 #include "kerosene.h"
 
 #include <map>
@@ -102,19 +108,26 @@ void addRecent(int i) {
     if (g_recent.size() > 15) g_recent.resize(15);
 }
 
+// The teleport to a place (a teleport and tpcheck alike): a checked or surveyed spot goes exactly there; a map position
+// finds the ground, and a roof there gives way to the street beside the building (#84).
 teleport::Request request(const Loc& l) {
+    teleport::Request r;
+    r.to = target(l);
     r.mode = (l.fixed || l.surveyed || l.z > 1.f) ? teleport::Mode::Exact : teleport::Mode::Ground;
+    r.label = displayName(l);
     r.street = true;
     r.streetBelow = l.cat != "Nature & Landmarks";
     if (l.surveyed && !l.fixed) {
         r.onSurface = true;
         r.heading = true;
+        r.headingRad = l.sheading * 0.0174533f;  // GTA VI's headings are radians
     }
+    return r;
 }
+
 bool go(int i) {
     if (i < 0 || i >= int(g_locs.size())) return false;
     const Loc& l = g_locs[size_t(i)];
-    r.label = displayName(l);
     if (!teleport::go(request(l))) return false;
     g_last = i;
     addRecent(i);
@@ -128,7 +141,7 @@ std::string describe(const Loc& l) {
     else if (l.surveyed) s += i18n::tr("  |  At its door (from the game's map data).");
     else s += g_calPoints ? util::fmt("  |  Map position, calibrated from %d checked place%s.", g_calPoints, i18n::plural(g_calPoints))
                           : i18n::tr("  |  Approximate spot (Fix Last Location corrects it).");
-    if (hasFlag(l, "enterable")) s += i18n::tr(" Has an interior (you may land on the roof).");
+    if (hasFlag(l, "enterable") && !l.surveyed && !l.fixed) s += i18n::tr(" Has an interior: you land on the street beside it.");
     if (hasFlag(l, "unconfirmed") || hasFlag(l, "may-not-exist")) s += i18n::tr(" Not confirmed by the mappers.");
     if (hasFlag(l, "closed")) s += i18n::tr(" Closed in game.");
     if (hasFlag(l, "demolished")) s += i18n::tr(" Demolished in game.");
@@ -249,16 +262,32 @@ void load() {
                 l.fz = strtof(p[3].c_str(), nullptr);
             }
     }
+    // #84: the walk-in hotels' doors. A line that isn't five fields of numbers after a known id is skipped and logged.
+    std::map<std::string, size_t> byId;
+    for (size_t i = 0; i < g_locs.size(); ++i) byId[g_locs[i].id] = i;
     int surveyed = 0;
     for (const std::string& raw : util::readLines(surveyedPath())) {
         const std::string line = util::trim(raw);
         if (line.empty() || line[0] == '#') continue;
         const std::vector<std::string> p = util::split(line, '|');
+        float v[4] = {};
         bool ok = p.size() == 5;
         for (size_t i = 0; ok && i < 4; ++i) {
+            const std::string f = util::trim(p[i + 1]);
             char* end = nullptr;
+            v[i] = strtof(f.c_str(), &end);
+            ok = !f.empty() && end && *end == 0 && std::isfinite(v[i]);
         }
+        const auto it = ok ? byId.find(util::trim(p[0])) : byId.end();
+        if (it == byId.end()) {
+            util::log("locations: locations_surveyed.txt: skipped \"%s\" (malformed or unknown id)", line.c_str());
+            continue;
         }
+        Loc& l = g_locs[it->second];
+        l.surveyed = true;
+        l.sx = v[0], l.sy = v[1], l.sz = v[2], l.sheading = v[3];
+        ++surveyed;
+    }
     calibrate();
     g_recent.clear();
     g_last = -1;

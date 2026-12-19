@@ -1,3 +1,4 @@
+#pragma once
 #include "drivetrain.h"
 #include <string>
 #include "drivetrain_tuning_logic.h"
@@ -42,6 +43,12 @@ void sampleDashboard(uint32_t, probe::Packet&, Ms&, bool&);
 probe::Direct engineProbe(const Car&);
 bool apply(Car&, const Command&, float multiplier);
 void release(Car&);
+// Hot reload (Kerosene, with #211): the gearbox values a copy of Kerosene changed, kept in memory the next copy finds
+// (drivetrain_car.cpp). adopt: at mount, take over a record another copy left for this gearbox (true: it did, and the
+// car's stock values are the record's). keepsRecord: at unload, this copy still holds its record (no other copy took
+// it), so it must put the gearbox back itself.
+bool adopt(Car&);
+bool keepsRecord(const Car&);
 void soundTick(uint32_t seated, bool fullTurbo = false, bool keepLift = false);
 const char* turboState();
 void effects(const Car&, float throttle, float smoke, float pitch = -1.f);
@@ -50,3 +57,4 @@ const char* soundState();
 bool emitterReady();
 unsigned liftGap();
 void shutdownSound();
+} // namespace drive

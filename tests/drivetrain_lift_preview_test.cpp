@@ -1,3 +1,13 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include "../src/drivetrain_lift_routes.h"
+#include "../src/drivetrain_flames.h"
+#include <cassert>
+#include <cstdio>
+using namespace drive;
+using namespace drive::tuning;
+using namespace drive::exhaust;
+
+int main() {
     unsigned cases=0, issued=0, released=0, flashes=0;
     for (const Clip& clip: clips)
     for (int step: {4,10,16,33,50,80,120,165})

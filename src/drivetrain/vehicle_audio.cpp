@@ -576,3 +576,5 @@ void shutdownSound() {
     neutralVoice = 0;
     heartbeat = 0;
 }
+} // namespace drive
+#endif

@@ -1,3 +1,10 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include "../src/drivetrain_lift_routes.h"
+#include <cassert>
+#include <cstdio>
+using namespace drive;
+using namespace drive::tuning;
+
 struct TestCar {
     Tune t;
     Options o;

@@ -657,5 +657,7 @@ struct Rhythm {
             return true;
         if (c.freePops && !gear && lift && peak > in.idle + 700 && pulse(in.time, 100)) return true;
         if (jake && c.jakeSound && pulse(in.time, 145 - c.jakeLevel * 20)) return true;
+        return false;
     }
 };
+} // namespace drive

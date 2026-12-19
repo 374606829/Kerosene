@@ -1,3 +1,8 @@
+#include "../src/drivetrain_logic.h"
+#include <cassert>
+#include <cstdio>
+using namespace drive;
+namespace {
 struct Start {
     Box b;
     Options c;

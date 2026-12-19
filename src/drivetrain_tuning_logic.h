@@ -629,5 +629,8 @@ struct Meter {
         peak = std::max(peak, v);
         before = m;
         prior = v;
+        clock = game;
+        last = now;
     }
 };
+} // namespace drive::tuning

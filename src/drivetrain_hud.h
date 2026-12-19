@@ -1,3 +1,7 @@
+#pragma once
+#include "drivetrain_logic.h"
+
+namespace drive {
 // Store times in seconds. Mark crossings from the unrounded road speed, never
 // the speedometer digits. Metric and US results are independent, even when
 // changing the display units partway through a run.
@@ -151,3 +155,4 @@ struct LaunchLight {
         return .67f + .33f * std::cos(float((now - readyAt) % 700) * (6.2831853f / 700.f));
     }
 };
+} // namespace drive

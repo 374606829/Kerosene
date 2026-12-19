@@ -1,3 +1,7 @@
+#pragma once
+#include <cstdint>
+
+namespace drive::exhaust {
 // Build 1.0.2.1. From each vehicle engine's BACKFIRE branch, follow the
 // exhaust-only mixer to its two native layers. An engine family can be
 // shared by multiple cars. Never infer it from the car model or last ride.
@@ -47,3 +51,4 @@ constexpr const Route* match(uint64_t voice, uint32_t mask) {
         if (voice == voiceId(routes[i].source) && (mask & (1u << i))) return &routes[i];
     return nullptr;
 }
+} // namespace drive::exhaust

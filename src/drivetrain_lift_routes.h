@@ -1,3 +1,5 @@
+#pragma once
+#include "drivetrain_routes.h"
 namespace drive::exhaust {
 // Build 1.0.2.1, original throttle-release rumble, never the shift-pop pair.
 // Use only terminal type-12 clips with no children and no loop markers.

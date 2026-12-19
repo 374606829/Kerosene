@@ -17,10 +17,21 @@
 //    away), one with you in its line of fire steps aside, and nobody on your side is ever a foe.
 // Guard references are kept in state.ini so a hot reload keeps control of them.
 //
+// 0.14.0, from atatotata's pull request #90 (github.com/ACDevkit/Kerosene/pull/90), reworked:
+//  * an ordered foe (Attack Aimed Target) ages out after kOrderTimeout or once out of range, dead or unseen, and the
+//    squad goes back to following the moment the fight is over; one odd "after you" reading no longer reclaims;
+//  * the aimed orders find a ped by free aim, aim assist's lock-on, or a narrow cone (game.cpp: aimedPed);
+//  * Auto-attack Ped ESP Hostiles, Pursue Hostiles / Pursue Gang Peds (experimental), Formation Spacing,
+//    When You Go Inside (wait at the door or patrol, EXP) and Climb & Vault (EXP);
+//  * loadouts are read back from what the game put on the guard (Weapons below), Melee and Own Weapons;
+//  * the page is grouped: the most-used rows first, then Status, Hire, Orders, Behaviour, Targets & Pursuit, When You
+//    Go Inside, Climb & Vault and Your Guards. Their own values are kept in state.ini (bg_*).
+//
 // Translations (0.10.0): the guards' status text in the selected language, by xuanwoa (github.com/xuanwoa, pull
 // request #15).
 #include "core.h"
 #include "engine.h"
+
 #include <cmath>
 #include <cstring>
 
@@ -32,9 +43,12 @@ namespace ent = engine::entity;
 namespace pd = engine::ped;
 namespace wd = engine::world;
 namespace cb = engine::combat;
+namespace wp = engine::weapon;
 
 constexpr int kMax = 7;  // one per formation slot; the game's group took 12 in a test, so this is our limit
 constexpr int kDefaultWeaponSet = 1;
+constexpr int kWeaponNone = -1;   // Own Weapons: what the guard spawned with; never a set index
+constexpr int kWeaponMelee = 100; // Melee: one melee weapon; never an index into the four game sets
 constexpr float kCatchUp = 30.f, kThreatRadius = 70.f;
 constexpr float kLineClear = 0.9f, kStep = 2.2f;  // you within 0.9 m of a guard's shot: it steps 2.2 m aside
 constexpr int kTurnsToBanish = 3;                  // turned on you this often in 30 s: sent away
@@ -110,6 +124,7 @@ const cb::Style& chaseFight() {
     }();
     return s;
 }
+
 struct Preset { const char* label; const char* models[3]; };
 const Preset kPresets[] = {
     {"Private Security", {"s_m_x_aa_privatesecurityhighend_00", "s_m_x_aa_privatesecurityhigh_00", nullptr}},
@@ -162,6 +177,8 @@ struct Guard {
     int firingAtYou = 0;        // ticks in a row it fired with you in front of it and no foe there
     int afterYou = 0;           // ticks in a row it fired while the game reported you as its target
     double clearedTraceAt = 0;  // last "target cleared, following" trace line, at most one per 5 s
+    std::vector<uint32_t> kit;  // what its loadout left on its body (read back after arming), for the lost-weapon check
+    bool arming = false;        // an arming job is queued or running for it
     double armAt = 0;           // last weapon check, so a lost gun is replaced without probing every regroup
     double unarmedLogAt = 0;    // last "no gun, not chasing" line, once per guard per 30 s
     Handle meleeLogged;         // the target its one "melee engaged" line was written for
@@ -334,9 +351,11 @@ void rememberPursuit(const Handle& target, const Handle& guard, double now, bool
     slot->squad = squad;
     slot->logged = false;
 }
+
 void save() {
     g_dirty = true;
     std::string v;
+    for (const Guard& g : g_guards) {
         if (g.deadAt != 0) continue;  // a body waiting for cleanup is not a squad member on reload
         v += (v.empty() ? "" : ",") + ref(g.ped);
     }
@@ -364,6 +383,9 @@ void save() {
 
 bool isGuard(const Handle& e) {
     for (const Guard& g : g_guards) if (g.ped == e) return true;
+    return false;
+}
+
 // A foe still assigned to a live guard. Keeps an ordered target in the list while that guard is
 // actually after it, even if the game stops reporting it as hostile for a moment.
 bool isSquadTarget(const Handle& p) {
@@ -432,13 +454,164 @@ void applyClimb(const Handle& p) {
 void applyClimbAll() {
     for (const Guard& g : g_guards)
         if (g.deadAt == 0 && ent::exists(g.ped)) applyClimb(g.ped);
+}
+
+Guard* guardOf(const Handle& p) {
+    for (Guard& g : g_guards)
+        if (g.ped == p) return &g;
+    return nullptr;
+}
+
+// ---- Weapons ---------------------------------------------------------------------------------------------------
+// What a guard carries (atatotata's #90, reworked): one of four loadouts, Melee, or Own Weapons. The game's own
+// loadouts (_GIVE_WEAPON_COLLECTION_TO_PED, LOADOUT_CHEAT_*) give a story character their weapons but give an NPC
+// nothing: checked in game on 1.0.2.1 (2026-12-18), every loadout, every guard. So each loadout here is weapons from the
+// game's item catalog (weapons_catalog.inc), given one by one the way the Weapons page gives them, after the guns the
+// guard's model was made with come off: a loadout is what it carries, not an addition. The first one that lands goes in
+// its hands. A character carries 2 long guns, 2 handguns and 1 melee weapon. Gives wait, so arming runs on the worker
+// fiber; the game fiber only posts it. What it carries afterwards is kept as its kit, for the lost-weapon check.
+constexpr uint32_t kLoadouts[4][3] = {
+    {0xF238661Cu /* Moreland 850 pump shotgun */, 0x5875B5DCu /* Klose K17 */, 0},                       // Basic
+    {0x63900E61u /* Duke Mustang .357 */, 0xB0942FB7u /* Hawk & Little .38 */, 0},                         // Gunslinger
+    {0x5DD5E66Du /* Kozlov KZ-59 */, 0x8A47693Cu /* Goodwin Comshot 12 */, 0x29EB8AE0u /* Kalinga .50 */},  // Heavy
+    {0xEDDA1BF8u /* Vom Feuer VF5C */, 0xA0F6D6A7u /* Scorpio Nipper .38 */, 0},                           // Stealth
+};
+constexpr uint32_t kFallbackGuns[] = {0x5875B5DCu /* Klose K17 */, 0x42A2194Au /* Schlamm DW-9 */};
+constexpr uint32_t kMeleeWeapons[] = {0xED6E6008u /* Machete */, 0x29E48687u /* Baseball Bat */};
+constexpr uint32_t kUnarmed = 0x5595784Fu;
+
 int weaponSet() {
+    const int sets = std::min(pd::weaponSetCount(), 4);
     if (g_weapon == kWeaponMelee) return kWeaponMelee;
     if (g_weapon == kWeaponNone || sets <= 0) return kWeaponNone;
     return (g_weapon >= 0 && g_weapon < sets) ? g_weapon : std::min(kDefaultWeaponSet, sets - 1);
 }
 
+const char* weaponName(int choice) {
+    return choice == kWeaponMelee ? "Melee" : choice == kWeaponNone ? "Own Weapons" : pd::weaponSetNames()[choice];
 }
+
+std::string hashes(const std::vector<uint32_t>& ws) {
+    std::string s;
+    for (uint32_t w : ws) s += util::fmt("%s%08X", s.empty() ? "" : " ", w);
+    return s.empty() ? "none" : s;
+}
+
+// Worker fiber only. Arms p with the chosen loadout and returns what it carries of it afterwards.
+std::vector<uint32_t> armWith(const Handle& p, int choice) {
+    std::vector<uint32_t> kit;
+    if (!p.valid() || !ent::exists(p) || pd::isDown(p)) return kit;
+    if (choice == kWeaponNone) {
+        bool gun = false;
+        for (uint32_t w : wp::carried(p)) {
+            if (wp::isGun(w)) gun = true;
+            if (wp::isGun(w) || wp::isMelee(w)) kit.push_back(w);
+        }
+        if (gun) {
+            util::log("bodyguards: %s armed: Own Weapons %s", ref(p).c_str(), hashes(kit).c_str());
+            return kit;
+        }
+        kit.clear();
+        choice = kDefaultWeaponSet;
+        util::log("bodyguards: %s Own Weapons: no gun, giving the %s loadout", ref(p).c_str(), weaponName(choice));
+    }
+    if (!wp::clearGuns(p)) util::log("bodyguards: %s: some of its own guns stayed on", ref(p).c_str());
+    if (choice == kWeaponMelee) {
+        for (uint32_t w : kMeleeWeapons)
+            if (wp::carries(p, w) || wp::give(p, w)) { kit.push_back(w); break; }
+    } else {
+        for (uint32_t w : kLoadouts[choice]) {
+            if (!w) continue;
+            if (wp::carries(p, w) || wp::give(p, w)) kit.push_back(w);
+            else util::log("bodyguards: %s: %08X of the %s loadout didn't land", ref(p).c_str(), w, weaponName(choice));
+        }
+        if (kit.empty()) {
+            for (uint32_t w : kFallbackGuns)
+                if (wp::carries(p, w) || wp::give(p, w)) kit.push_back(w);
+            util::log("bodyguards: %s the %s loadout didn't land: %s given instead", ref(p).c_str(), weaponName(choice),
+                      hashes(kit).c_str());
+        }
+    }
+    if (!kit.empty() && !wp::equip(p, kit[0]))
+        util::log("bodyguards: %s: the game didn't put %08X in its hands", ref(p).c_str(), kit[0]);
+    util::log("bodyguards: %s armed: %s %s, holding %08X", ref(p).c_str(), weaponName(choice), hashes(kit).c_str(),
+              wp::held(p));
+    return kit;
+}
+
+// The worker fiber's arming of one guard, with the choice as it is when the gives are done: Weapons changed while they
+// waited is put on straight after (a few presses through the list end on the last one, once).
+void armOne(const Handle& p) {
+    for (int pass = 0; pass < 3 && guardOf(p); ++pass) {
+        const int choice = weaponSet();
+        std::vector<uint32_t> kit = armWith(p, choice);
+        Guard* g = guardOf(p);
+        if (!g) return;
+        g->kit = std::move(kit);
+        g->armAt = util::now();
+        if (weaponSet() == choice) break;
+    }
+    if (Guard* g = guardOf(p)) g->arming = false;
+}
+
+// Arms these guards on the worker fiber, one after another. A guard is looked up again after its gives (they wait, and
+// the squad can change meanwhile): no reference into g_guards is held across a wait.
+void armAsync(const std::vector<Handle>& peds, const char* label) {
+    std::vector<Handle> todo;  // a guard already queued or being armed picks up the latest choice itself (armOne)
+    for (const Handle& p : peds)
+        if (Guard* g = guardOf(p))
+            if (!g->arming) {
+                g->arming = true;
+                todo.push_back(p);
+            }
+    if (todo.empty()) return;
+    if (!jobs::post(label, [todo] {
+            for (const Handle& p : todo) armOne(p);
+        })) {
+        for (const Handle& p : todo)
+            if (Guard* g = guardOf(p)) g->arming = false;
+        util::log("bodyguards: arming not queued: the job queue is full");
+    }
+}
+
+void armAll(const char* label) {
+    std::vector<Handle> peds;
+    for (const Guard& g : g_guards)
+        if (g.deadAt == 0 && ent::exists(g.ped)) peds.push_back(g.ped);
+    armAsync(peds, label);
+}
+
+void requestArm(Guard& g) {
+    if (!g.arming) armAsync({g.ped}, "Arming a bodyguard");
+}
+
+// Something to fight with: a weapon in its hands, or one of its kit on its body (a combat task draws it).
+bool armed(const Guard& g) {
+    const uint32_t h = wp::held(g.ped);
+    if (h && h != kUnarmed) return true;
+    for (uint32_t w : g.kit)
+        if (wp::carries(g.ped, w)) return true;
+    return false;
+}
+
+// A melee guard has to walk up to its target to hit it.
+bool meleeFighter(const Guard& g) {
+    return (weaponSet() == kWeaponMelee && !g.kit.empty()) || wp::isMelee(wp::held(g.ped));
+}
+
+// Every 5 s: is the kit still on its body? Only a loadout that is really gone is given again; a guard whose arming
+// left nothing (the log says so) isn't re-armed every 5 s.
+void watchKit(Guard& g, double now) {
+    if (g.arming || now - g.armAt <= 5.0) return;
+    g.armAt = now;
+    if (g.kit.empty()) return;
+    for (uint32_t w : g.kit)
+        if (wp::carries(g.ped, w)) return;
+    util::log("bodyguards: %s lost its weapons (%s), arming again", ref(g.ped).c_str(), hashes(g.kit).c_str());
+    requestArm(g);
+}
+
+void enlist(const Handle& p) {
     ent::keep(p);
     const Handle m = wd::player();
     makeOurs(p, pd::side(m));
@@ -449,6 +622,7 @@ int weaponSet() {
         pd::joinGroup(p, group);
         // The game's own "catch up to the leader" teleport is the pop that looks like a respawn.
         pd::setGroupTeleport(p, group, false);
+    } else {
         util::log("bodyguards: %s not put in the player's group: %s", ref(p).c_str(),
                   g_hold ? "hold position is on" : "no player ped group");
     }
@@ -541,6 +715,7 @@ bool isDirectFoe(const Handle& p) {
 
 bool isFoe(const Handle& p) {
     for (const Foe& f : g_foes) if (f.ped == p) return true;
+    return false;
 }
 
 // Who is with you. Someone in your ped group (another script's bodyguards, a second copy of Kerosene's squad) is
@@ -553,20 +728,66 @@ struct YourSide {
     bool inGroup(const Handle& p) const { return group.valid() && pd::inGroup(p, group); }
     bool with(const Handle& p) const { return (side != 0 && pd::side(p) == side) || inGroup(p); }
 };
+
 // A ped fighting one of ours is a target even if the ESP's "fighting you" test never fired: in this build the
 // same relationship side can be reported for both, so side is deliberately not used as an ally filter here.
+// Up to one game call per live guard, so each ped's answer is kept for a tenth of a second: the ESP feed, pursuit and
+// the Targets & Pursuit page all ask about the same peds.
 bool inCombatWithSquad(const Handle& p) {
+    struct Answer { Handle ped; bool yes; };
+    static std::vector<Answer> s_answers;
+    static double s_at = -1;
+    const double now = util::now();
+    if (now - s_at > 0.1 || now < s_at) {
+        s_answers.clear();
+        s_at = now;
+    }
+    for (const Answer& a : s_answers)
+        if (a.ped == p) return a.yes;
+    bool yes = false;
+    for (const Guard& g : g_guards) {
+        if (g.deadAt != 0 || !ent::exists(g.ped)) continue;
+        if (pd::inCombatWith(p, g.ped)) { yes = true; break; }
+    }
+    if (s_answers.size() < 128) s_answers.push_back({p, yes});
+    return yes;
+}
+
+// Auto-attack Ped ESP Hostiles: a ped Ped ESP marks hostile, one shooting, or one fighting a guard is a foe like any
+// other (it isn't an order: an Attack Aimed Target order and anyone attacking you still come first). Up to 12 new ones
+// a look and 24 foes in all; one still hostile has its forget timer started over, so it's dropped kForget seconds
+// after Ped ESP stops seeing it as one. Counts are logged even when the caps stop new ones.
 void markEspHostiles(double now) {
+    const YourSide yours;
     int peds = 0, eligible = 0, hostile = 0, shooting = 0, squad = 0;
     int known = 0, groupSkips = 0, downSkips = 0, added = 0;
     visuals::forPeds([&](const visuals::PedFlags& h) {
+        ++peds;
+        const Handle p = h.h;
+        if (h.dead || !p.valid() || p == yours.me || !ent::exists(p) || pd::isDown(p)) {
             ++downSkips;
+            return;
+        }
+        if (h.d > kThreatRadius * 1.5f) return;  // scanFoes drops a foe that far at once: no add-and-drop every tick
         if (isGuard(p) || yours.inGroup(p)) {
             ++groupSkips;
             return;
         }
         const bool bySquad = !h.hostile && !h.shooting && inCombatWithSquad(p);
+        if (!h.hostile && !h.shooting && !bySquad) return;
+        ++eligible;
+        hostile += h.hostile ? 1 : 0;
+        shooting += h.shooting ? 1 : 0;
+        squad += bySquad ? 1 : 0;
+        if (isFoe(p)) {
+            markFoe(p, now);
+            ++known;
+            return;
+        }
         if (added >= 12 || g_foes.size() >= 24) return;
+        markFoe(p, now);
+        ++added;
+    });
     if ((added > 0 || !g_espWasOn) && now >= g_nextEspLog) {
         util::log("bodyguards: esp hostiles: peds %d eligible %d (hostile %d, shooting %d, squad %d) known %d skip: inGroup %d down %d added %d (range %d m)",
                   peds, eligible, hostile, shooting, squad, known, groupSkips, downSkips, added, visuals::pedEspRange());
@@ -824,6 +1045,7 @@ void updatePursuit(Guard& g, bool preempting, double now, const Vec3& here, int 
         g.pursueHurtAt = now;  // losing health proves the fight even when IS_PED_IN_COMBAT reads 0
     } else if (hp > g.pursueHp) g.pursueHp = hp;
     const bool targetHurt = g.pursueHurtAt != 0 && now - g.pursueHurtAt <= kPursueNoCombatAfter;
+    const bool melee = meleeFighter(g);
     const float engageRange = melee ? 2.5f : float(kGangCombatRange);
     if (gd <= engageRange || pd::isShooting(p)) {
         g.pursuePhase = 2;
@@ -1301,6 +1523,10 @@ bool reclaim(Guard& g, const Handle& m, double now, const char* why) {
     applyClimb(g.ped);
     g.climbAt = 0;
     g.climbEpisodeAt = 0;
+    g.climbTries = 0;
+    g.climbGivenUp = false;
+    g.climbGiveupPending = false;
+    g.armAt = 0;  // a reclaimed guard keeps a gun: the next regroup checks its weapons
     g.target = Handle{};
     g.followPace = 0;
     g.regrouping = g.stepping = false;
@@ -1314,17 +1540,20 @@ bool reclaim(Guard& g, const Handle& m, double now, const char* why) {
 void regroup() {
     const Handle m = wd::player();
     const uint32_t side = pd::side(m);
+    const double now = util::now();
     if (g_guards.empty()) return;
     const Handle group = pd::groupOf(m);
     for (Guard& g : g_guards) {
         if (g.deadAt != 0 || !ent::exists(g.ped)) continue;
-        // Resetting combat style in the middle of a firefight restarts the shooting animation.
-        if (g_foes.empty()) harden(g.ped);
+        // Resetting combat style in the middle of a firefight restarts the shooting animation, and a chase runs on the
+        // chase profile: putting stand-and-fight back on a pursuing guard every 2 s is what stopped it engaging.
+        if (g_foes.empty() && !g.pursue.valid()) harden(g.ped);
         makeOurs(g.ped, side);
         if (now - g.climbApplyAt > 0.5) {  // cheap, but no need to re-apply every regroup
             applyClimb(g.ped);
             g.climbApplyAt = now;
         }
+        watchKit(g, now);
         // In a fight the group follow task cancels combat, so they only rejoin the group once it's over.
         if (g_hold || g_stationed || !group.valid() || !g_foes.empty()) continue;
         if (!pd::inGroup(g.ped, group)) pd::joinGroup(g.ped, group);
@@ -1350,9 +1579,22 @@ void loadSaved() {
     // value falls back to the default set instead of silently leaving every new guard unarmed.
     std::string wpv = ini.get("bg_weapon");
     if (wpv.empty()) {
+        // Up to 0.13.5 Remember Options kept the Weapons row ("1|Gunslinger"; "Unarmed" left a guard with what it
+        // spawned with, which is Own Weapons now). Taken over once; from here bg_weapon keeps it.
+        util::Ini settings;
+        settings.load(util::dataDir() + L"settings.ini");
+        const std::string old = settings.get("remember.bodyguards.Weapons");
+        const std::string name = old.find('|') == std::string::npos ? std::string() : old.substr(old.find('|') + 1);
+        if (name == "Unarmed") wpv = std::to_string(kWeaponNone);
+        for (int i = 0; i < pd::weaponSetCount() && !name.empty(); ++i)
+            if (name == pd::weaponSetNames()[i]) wpv = std::to_string(i);
+    }
+    if (!wpv.empty()) {
         const int sets = pd::weaponSetCount(), v = atoi(wpv.c_str());
         if (v == kWeaponNone) {
+            g_weapon = kWeaponNone;  // explicit Own Weapons (what it was hired with)
         } else if (v == kWeaponMelee) {
+            g_weapon = kWeaponMelee;  // explicit Melee (one melee weapon)
         } else if (v >= 0 && v < sets) {
             g_weapon = v;
         } else {
@@ -1394,6 +1636,7 @@ void loadSaved() {
     if (!g_guards.empty()) {
         util::log("bodyguards: %zu taken back after a reload", g_guards.size());
         regroup();
+        armAll("Arming bodyguards");  // reads back what each one carries (a hot reload keeps their weapons)
     }
     save();
 }
@@ -1405,7 +1648,7 @@ void scanFoes(double now) {
     const Handle m = wd::player();
     const YourSide yours;
     if (g_assist && wd::playerShooting()) {
-        const Handle t = wd::aimedEntity();
+        const Handle t = wd::aimedPed();  // free aim, or the lock-on of aim assist
         if (ent::isPed(t) && t != m && !isGuard(t) && !pd::isDown(t) && !yours.inGroup(t)) markFoe(t, now);
     }
     std::vector<Handle> side{m}, hurt;
@@ -1476,6 +1719,10 @@ void think(double now) {
         if (g.deadAt == 0 && ent::isDead(g.ped)) {
             g.deadAt = now;
             endPursuit(g, "guard down", now);
+            g.target = Handle{};
+            g.pursueHp = 0;
+            g.pursueHurtAt = 0;
+            changed = true;
             g_dirty = true;
             util::notify("Bodyguard down (%d left)", alive());
         }
@@ -1600,8 +1847,11 @@ void think(double now) {
         for (size_t i = 0; i < cands.size() && youInFront; ++i) youInFront = !pd::facing(g.ped, cands[i].ped, 30.f);
         g.firingAtYou = youInFront ? g.firingAtYou + 1 : 0;
         const bool firingAtYou = g.firingAtYou >= 2;
+        // "After you" counts twice running and not while it faces a live foe of ours near you (#90): one reading, or one
+        // with the foe in front of you, was enough to clear its fight, and the squad stood still after it.
         const bool shootingFoe = busy && ent::exists(g.target) && !pd::isDown(g.target) &&
                                  engine::dist(ent::position(g.target), here) <= 40.f && pd::facing(g.ped, g.target, 30.f);
+        const bool turnedOnYou = g.afterYou >= 2 && !shootingFoe;
         if (turnedOnYou || firingAtYou || (busy ? (hurtYou && fightingYou) : (g.fightingYou >= 2 || hurtYou))) {
             const std::string why = util::fmt("after you %d, firing at you %d, fighting you %d, hurt you %d", g.afterYou,
                                               firingAtYou ? 1 : 0, fightingYou ? 1 : 0, hurtYou ? 1 : 0);
@@ -1658,10 +1908,14 @@ void think(double now) {
                            (engine::dist(at, g.post) > 2.f && now - g.stationAt > kStationTaskGap)) {
                     if (g.target.valid()) {
                         pd::forgetTarget(g.ped, g.target);
+                        g.target = Handle{};
                     }
+                    issueStationTask(g, now);
                 }
             }
+            continue;
         }
+
         // Tell them about new arrivals, but not every foe every tick: re-registering restarts their aim.
         if (tell)
             for (const Foe& f : g_foes) pd::registerTarget(g.ped, f.ped);
@@ -1680,6 +1934,10 @@ void think(double now) {
         const Vec3 off = slotOffset(mySlot);
         const float fromSlot = engine::dist2d(at, ent::offset(m, off.x, off.y, 0.f));
         const bool youMoving = ent::speed(m) > 1.5f;
+        // Pursuing guards are exempt from regroup/formation: their chase task is their formation. So is a melee guard in
+        // a fight: it has to be at its target to hit it, and being sent back to its slot every few seconds was the
+        // "walks behind it in a fighting stance and never hits" seen in game (0.14.0).
+        const bool melee = meleeFighter(g);
         const bool onFootFight = !g_foes.empty() && !g_hold && !veh.valid() && !gv.valid() && !g.pursue.valid() && !melee;
         const bool combatStance = !g_hold && !veh.valid() && !gv.valid() && (!g_foes.empty() || g.pursue.valid());
         if (onFootFight && !g.regrouping && fromSlot > spaced(7.f) && now - g.taskedAt > 1.5) {
@@ -1722,9 +1980,12 @@ void think(double now) {
             // a fresh combat task restarts the aim.
             const bool cooled = now - g.taskedAt >= 6.0;
             const bool lost = !g.target.valid() || g.target != best;
-            // Only nudge a guard who has gone quiet. Never clear: clearing under fire is the twitch.
-            const bool quiet = cooled && best.valid() && best == g.target && !pd::isShooting(g.ped) &&
-                               !pd::inCombatWith(g.ped, best);
+            // Only nudge a guard who has gone quiet. Never clear: clearing under fire is the twitch. A melee guard never
+            // shoots, so "not shooting" would restart its walk up to the target every 6 s: it's quiet only when it has
+            // stopped short of the target.
+            const bool quiet = cooled && best.valid() && best == g.target &&
+                               (melee ? engine::dist(at, ent::position(best)) > 3.f && ent::speed(g.ped) < 0.5f
+                                      : !pd::isShooting(g.ped) && !pd::inCombatWith(g.ped, best));
             // With Pursue Hostiles on, a distant non-direct foe is the chase assignment, not an immediate fight.
             const bool farHostile = hostilePursuit && best.valid() && !isDirectFoe(best) &&
                                     engine::dist(ent::position(best), here) > float(kGangCombatRange);
@@ -1741,9 +2002,14 @@ void think(double now) {
         if (g.pursue.valid()) updatePursuit(g, preempting, now, here, gangR, riding, gv);
         if (!preempting && !g.pursue.valid() && !pursuitCands.empty() && pursuitCanStart && !riding &&
             !g.regrouping && !g.stepping && !gv.valid() && pursuingCount() < std::min(g_gangPoint, kMax)) {
+            if (!armed(g)) {
                 // A chase without any weapon only ends in "no combat": arm first, and skip pursuit this tick.
                 if (now - g.unarmedLogAt >= 30.0) {
+                    util::log("bodyguards: %s pursue skip: nothing to fight with, arming it", ref(g.ped).c_str());
                     g.unarmedLogAt = now;
+                }
+                if (now - g.armAt > 5.0) requestArm(g);  // not again every tick when arming left it empty-handed
+            } else {
                 // The nearest candidate may be cooling for this guard: try the next one rather than idling.
                 for (const PursuitCand& c : pursuitCands) {
                     if (!beginPursuit(g, c, now)) continue;
@@ -1762,6 +2028,9 @@ void think(double now) {
                 util::log("bg: %s target cleared, following (foes %zu)", g.name.c_str(), g_foes.size());
                 g.clearedTraceAt = now;
             }
+            g.regrouping = g.stepping = false;
+            g.target = Handle{};
+            g.taskedAt = 0;
         }
         // Keep Up: only once the fight is over (you teleported, or a guard got stuck far behind).
         // Keep Up is never allowed during station: the player is inside and the guards must stay outside.
@@ -1797,6 +2066,11 @@ void think(double now) {
                     g.stuckSince != 0 && now - g.stuckSince >= 1.5 &&
                     tryClimb(g, at, now, goal, engine::dist(at, goal), float(pace), gv);
                 if (!climbTried) {
+                    if (bolting) pd::clearTasks(g.ped, true);
+                    pd::follow(g.ped, m, off, float(pace));
+                    g.followPace = pace;
+                    g.taskedAt = now;
+                    g.stuckSince = 0;
                 }
             }
         }
@@ -1835,6 +2109,7 @@ void spawn(int n) {
               n, kPresets[preset].label, int(g_guards.size()), g_pending);
     if (!jobs::post(n == 1 ? "Spawning a bodyguard" : "Spawning bodyguards", [n, preset] {
         int made = 0, police = 0;
+        std::vector<Handle> hired;
         for (int i = 0; i < n; ++i) {
             --g_pending;
             if (int(g_guards.size()) >= kMax) {
@@ -1846,6 +2121,7 @@ void spawn(int n) {
             if (!key) {
                 g_pending -= n - i - 1;
                 util::log("bodyguards: no %s model for slot %d: this game build rejects the preset models",
+                          kPresets[preset].label, int(g_guards.size()));
                 return util::notify("This game build rejects the %s models", i18n::tr(kPresets[preset].label).c_str());
             }
             if (!engine::assets::loadModel(key, 6000))
@@ -1872,12 +2148,14 @@ void spawn(int n) {
             Guard g;
             g.ped = p;
             g.name = name;
-            enlist(p, true);
+            enlist(p);
+            g.arming = true;  // armed below, once the whole squad is standing
             util::log("bodyguards: hired %s (%016llX): group %08X, home %08X -> group %08X, home %08X", name.c_str(),
                       (unsigned long long)key, wasSide, wasHome, pd::side(p), pd::homeSide(p));
             if (veh.valid() && g_rideAlong) seat(g, veh);
             if (g_guards.empty()) clearPursueMemo();  // a fresh squad is not bound by the dismissed one's cooldowns
             g_guards.push_back(g);
+            hired.push_back(p);
             ++made;
         }
         save();
@@ -1886,7 +2164,9 @@ void spawn(int n) {
         if (made == 0 && police > 0) return util::notify("%s are police in this game: police can't be bodyguards", i18n::tr(kPresets[preset].label).c_str());
         if (made == 0) return util::notify("Couldn't spawn bodyguards (ViceHook.log)");
         util::notify(made == 1 ? "Bodyguard ready (%d with you)" : "%d bodyguards ready", made == 1 ? alive() : made);
-    });
+        // Armed one after another, still on the worker fiber (gives wait): looked up again after each, as in armAsync.
+        for (const Handle& p : hired) armOne(p);
+    })) {
         util::log("bodyguards: spawn(%d) not queued: the worker-fiber job queue is full; no guard was created", n);
     }
 }
@@ -1899,6 +2179,7 @@ void labTrace(bool on) {
     g_nextTrace = 0;
     util::log("lab: bg trace %s", on ? "on: bg fight lines every 2 s in a fight, with station/post/wp" : "off");
 }
+
 // bg inside: one probe dump (the same read the 4 Hz station probe makes).
 void labInside() {
     wd::Inside in;
@@ -1931,13 +2212,28 @@ void labStation(int mode, int count) {
         util::log("bg station:   %zu %s %s post %.1f %.1f %.1f wp %d dist %.1f", i, ref(g.ped).c_str(),
                   stationName(g.station), g.post.x, g.post.y, g.post.z, g.wp,
                   g.station == Guard::Station::None ? -1.f : engine::dist(ent::position(g.ped), g.post));
+    }
+}
+
+// bg arm / bg rearm: the chosen loadout and what each guard carries of it, then arm them again.
 void labArm() {
     const int set = weaponSet();
+    util::log("bg arm: chosen %d (%s), %d guards", g_weapon, weaponName(set), int(g_guards.size()));
+    for (const Guard& g : g_guards) {
+        if (!ent::exists(g.ped)) continue;
+        int kept = 0;
+        for (uint32_t w : g.kit) kept += wp::carries(g.ped, w) ? 1 : 0;
+        util::log("bg arm: %s kit %s, %d of it carried, holding %08X%s", ref(g.ped).c_str(), hashes(g.kit).c_str(), kept,
+                  wp::held(g.ped), g.arming ? ", arming" : "");
+    }
     armAll("Arming bodyguards");
 }
 
 void labRearm() {
     util::log("bg rearm: %d guards, chosen %d", int(g_guards.size()), g_weapon);
+    armAll("Arming bodyguards");
+}
+
 // bg path: one line per guard with the climb settings, state reads and last raw shape-test cells.
 void labPath() {
     const double now = util::now();
@@ -1968,6 +2264,7 @@ void labClimb(const std::string& mode, int drop) {
     save();
     util::log("bg path: climb %d drop %d avoidWater %d giveup %d", g_climb, g_drop, g_avoidWater ? 1 : 0, g_climbGiveup);
 }
+
 void dismissAll() {
     if (g_stationed) exitStation("dismissed", util::now());
     for (Guard& g : g_guards) {
@@ -2050,6 +2347,10 @@ void logEsp() {
         });
     }
     util::log("%s", s.c_str());
+}
+
+// Rows shared by the root page and Hire / Orders, so the most-used ones are one press from the root and the same
+// wherever they are.
 void spawnSquadRow(ui::Menu& m) {
     m.action("Spawn Squad", "Hire the squad above. They spawn in formation around you, or in your vehicle's free seats.",
              [] { spawn(g_count); });
@@ -2057,17 +2358,68 @@ void spawnSquadRow(ui::Menu& m) {
 
 void squadSizeRow(ui::Menu& m) {
     m.integer("Squad Size", &g_count, 1, kMax, 1, "%d", "How many Spawn Squad hires.");
+}
+
+// bg_weapon keeps the choice (state.ini), so Remember Options doesn't keep a second copy.
 void weaponsRow(ui::Menu& m, const std::vector<std::string>& names) {
     const int sets = pd::weaponSetCount();
     g_weaponChoice = g_weapon == kWeaponNone ? sets + 1 : g_weapon == kWeaponMelee ? sets : g_weapon;
     if (g_weaponChoice < 0 || g_weaponChoice > sets + 1) g_weaponChoice = std::min(kDefaultWeaponSet, std::max(0, sets - 1));
+    m.list("Weapons", &g_weaponChoice, names,
+           "What every guard carries. Basic: a pump shotgun and a pistol. Gunslinger: two revolvers. Heavy: an assault "
+           "rifle, a combat shotgun and a .50 pistol. Stealth: a compact SMG and a compact pistol. Melee: a machete. "
+           "Own Weapons: what it was hired with.",
+           [] {
                const int n = pd::weaponSetCount();
+               g_weapon = g_weaponChoice == n ? kWeaponMelee : g_weaponChoice > n ? kWeaponNone : g_weaponChoice;
+               armAll("Arming bodyguards");
+               save();
+           })
+        .noSave();
+}
+
+// The ped you aim at, for the two aimed orders; the log says which of the three ways found one (or that none did).
+Handle aimedTarget() {
+    const Handle t = wd::recentAimedPed(20.0);
+    if (ent::isPed(t) && !pd::isPlayer(t)) return t;
+    int free = 0, lock = 0, cone = 0, how = 0;
+    wd::aimDiagnostics(&free, &lock, &cone, &how);
+    util::log("bodyguards: no aimed ped (free aim %d, lock-on %d, cone %d)", free, lock, cone);
+    return Handle{};
+}
+
 void attackAimedTargetRow(ui::Menu& m) {
+    m.action("Attack Aimed Target", "Aim at a ped, open the menu and press this within 20 s: every guard "
+                                    "attacks it until it's dead.", [] {
+        const Handle t = aimedTarget();
+        if (!t.valid() || isGuard(t)) return util::notify("Aim at a ped first, then press this");
+        const double now = util::now();
+        markFoe(t, now, true);
+        int n = 0;
+        for (Guard& g : g_guards) if (g.deadAt == 0 && ent::exists(g.ped)) { fight(g, t, now, true); ++n; }
+        util::notify(n ? "Guards attacking" : "You have no bodyguards");
+    });
+}
+
 void followMeRow(ui::Menu& m) {
     m.action("Follow Me", "Call off every fight and fall in behind you. They still defend you if attacked again.", [] {
         g_hold = false;
         const double now = util::now();
         if (g_stationed) exitStation("follow me", now);
+        g_foes.clear();
+        for (Guard& g : g_guards) {
+            if (g.deadAt != 0 || !ent::exists(g.ped)) continue;
+            endPursuit(g, "follow me", now);
+            g.target = Handle{};
+            g.followPace = 0;
+            g.regrouping = g.stepping = false;
+            pd::clearTasks(g.ped, false);
+        }
+        regroup();
+        ui::refresh();
+    });
+}
+
 void holdPositionRow(ui::Menu& m) {
     m.action("Hold Position", "They stay where they are and guard the spot until you say Follow Me.", [] {
         if (g_stationed) exitStation("hold position", util::now());
@@ -2098,11 +2450,41 @@ void bringGuardsRow(ui::Menu& m) {
 
 void dismissAllRow(ui::Menu& m) {
     m.action("Dismiss All", "Send every bodyguard away (they're removed).", [] {
+        const size_t n = g_guards.size();
+        dismissAll();
+        util::notify(n ? "Bodyguards dismissed" : "You have no bodyguards");
     });
 }
+
+// Targets & Pursuit's live count: every Ped ESP ped asked whether it fights a guard is up to 7 game calls, so the
+// text is worked out twice a second, not every frame the page is open.
+std::string pursuitStatus() {
+    static std::string s_text;
+    static double s_at = -1;
+    const double now = util::now();
+    if (now - s_at < 0.5 && now >= s_at) return s_text;
+    s_at = now;
+    int gang = 0, hostile = 0;
+    if (visuals::pedEspOn()) {
+        const int radius = gangRadius();
+        const Vec3 here = ent::position(wd::player());
+        std::vector<Handle> counted;
+        visuals::forPeds([&](const visuals::PedFlags& p) {
+            if (p.dead || p.d > float(radius)) return;
+            const bool gangPed = p.cat == visuals::kPedCatGang;
+            const bool hostilePed = p.hostile || p.shooting || inCombatWithSquad(p.h);
+            if (!gangPed && !hostilePed) return;
+            counted.push_back(p.h);
+            gang += gangPed ? 1 : 0;
+            hostile += hostilePed ? 1 : 0;
         });
+        for (const Foe& f : g_foes) {
+            if (!ent::exists(f.ped) || engine::dist(ent::position(f.ped), here) > float(radius)) continue;
+            if (std::find(counted.begin(), counted.end(), f.ped) == counted.end()) ++hostile;
         }
     }
+    s_text = util::fmt(i18n::tr("%d gang, %d hostile in range, %d pursuing").c_str(), gang, hostile, pursuingCount());
+    return s_text;
 }
 
 int buildMenu() {
@@ -2110,13 +2492,20 @@ int buildMenu() {
     const char* const* setNames = pd::weaponSetNames();
     std::vector<std::string> presets, weaponsL(setNames, setNames + pd::weaponSetCount()), health(kHealthNames, kHealthNames + 4);
     for (const Preset& p : kPresets) presets.push_back(p.label);
-    weaponsL.push_back("Unarmed");
+    weaponsL.push_back("Melee");
+    weaponsL.push_back("Own Weapons");
+    const std::vector<std::string> spacing(kSpacingNames, kSpacingNames + 4);
 
+    // Rows that were on the Bodyguards page before it was split (0.14.0) keep its Remember Options name
+    // (rememberUnder), so what was kept comes back. Pages whose values Bodyguards keeps itself (bg_* in state.ini) are
+    // left out of Remember Options.
     const int status = ui::create("Status");
     const int hire = ui::create("Hire");
     const int orders = ui::create("Orders");
     const int behaviour = ui::create("Behaviour");
     const int targets = ui::create("Targets & Pursuit");
+    const int station = ui::create("When You Go Inside");
+    const int climb = ui::create("Climb & Vault");
     const int guards = ui::create("Your Guards");
 
     ui::get(status).rebuild = [](ui::Menu& m) {
@@ -2131,31 +2520,37 @@ int buildMenu() {
     ui::get(hire).rebuild = [presets, weaponsL, health](ui::Menu& m) {
         m.list("Guard Type", &g_preset, presets, "Which guards you hire. No police: they'd turn on you when you're "
                                                  "wanted.")
+            .rememberUnder("bodyguards");
         weaponsRow(m, weaponsL);
         m.list("Toughness", &g_health, health, "Health of every guard, applied to the ones you have too.", [] { applyHealth(); })
+            .rememberUnder("bodyguards");
         squadSizeRow(m);
+        m.noSave();  // the root page's Squad Size keeps it
         spawnSquadRow(m);
         m.val([] { return util::fmt("%d / %d", alive(), kMax); })
             .action("Spawn One Bodyguard", "Hire a single guard.", [] { spawn(1); })
             .action("Recruit Aimed Ped", "Aim at a ped (not police), open the menu and press this within 20 s: they "
                                          "join you as a bodyguard.", [] {
                 if (int(g_guards.size()) + g_pending >= kMax) return util::notify("You already have %d bodyguards", kMax);
-                const Handle t = wd::recentAimedPed(20.0);
-                if (!ent::isPed(t) || pd::isPlayer(t)) return util::notify("Aim at a ped first, then press this");
+                const Handle t = aimedTarget();
+                if (!t.valid()) return util::notify("Aim at a ped first, then press this");
                 if (isGuard(t)) return util::notify("That's already one of your bodyguards");
+                if (pd::side(t) == copSide() || pd::homeSide(t) == copSide())
+                    return util::notify("Police can't be bodyguards: the game turns them on you when you're wanted");
                 Guard g;
                 g.ped = t;
                 g.name = models::prettyName(peds::nameOf(ent::model(t)));
-                if (pd::side(t) == copSide() || pd::homeSide(t) == copSide())
-                    return util::notify("Police can't be bodyguards: the game turns them on you when you're wanted");
                 pd::clearTasks(t, false);
-                enlist(t, true);
+                enlist(t);
                 if (g_guards.empty()) clearPursueMemo();
                 g_guards.push_back(g);
-                // Someone you (or your guards) were fighting: the squad stops, it's one of you now.
+                requestArm(g_guards.back());
                 g_foes.erase(std::remove_if(g_foes.begin(), g_foes.end(), [&](const Foe& f) { return f.ped == t; }), g_foes.end());
                 save();
                 util::notify("%s works for you now", g.name.c_str());
+            });
+    };
+
     ui::get(orders).rebuild = [](ui::Menu& m) {
         attackAimedTargetRow(m);
         followMeRow(m);
@@ -2165,42 +2560,102 @@ int buildMenu() {
     };
 
     ui::get(behaviour).rebuild = [spacing](ui::Menu& m) {
+        m.toggle("Defend You", &g_defend, "The squad spreads out beside you and shoots anyone shooting at you or "
+                                          "them.")
+            .rememberUnder("bodyguards")
+            .toggle("Back Up Your Shots", &g_assist, "Whoever you shoot at joins that same fight.")
+            .rememberUnder("bodyguards")
+            .toggle("Ride With You", &g_rideAlong, "Get in your vehicle's free seats, and out when you get out.")
+            .rememberUnder("bodyguards")
+            .toggle("Keep Up", &g_keepUp, "A guard left behind after you teleport is put back beside you once the shooting stops.")
+            .rememberUnder("bodyguards")
             .list("Formation Spacing", &g_spacing, spacing,
+                  "How far guards keep from you while following. Tight stays close; Wide spreads them out. Fights and "
+                  "pursuits aren't affected.",
+                  [] {
                       g_spacing = clampi(g_spacing, 0, 3);
                       util::log("bodyguards: formation spacing %s (%.1fx)", kSpacingNames[g_spacing], spacingScale());
+                      save();
+                  })
+            .noSave();
+    };
+
     ui::get(targets).rebuild = [](ui::Menu& m) {
         m.toggle("Auto-attack Ped ESP Hostiles", &g_espAssault,
+                 "Guards go after peds Ped ESP marks hostile, peds shooting, and peds fighting a guard, within Ped ESP's "
+                 "range. Needs Visuals > Ped ESP on.",
                  [] { save(); })
+            .info("Ped ESP Hostiles", "What Ped ESP sees for the auto-attack right now.", [] {
                 if (!visuals::pedEspOn()) return i18n::tr("Ped ESP: off");
                 int n = 0, hostile = 0, shooting = 0;
                 visuals::forPeds([&](const visuals::PedFlags& p) {
+                    ++n;
+                    hostile += p.hostile ? 1 : 0;
+                    shooting += p.shooting ? 1 : 0;
+                });
                 return util::fmt(i18n::tr("%d peds, %d hostile, %d shooting, %d m").c_str(), n, hostile, shooting, visuals::pedEspRange());
             })
-            .action("Attack Aimed Target", "Aim at a ped, open the menu and press this within 20 s: every guard "
-                                           "attacks it until it's dead.", [] {
-            })
-                }
-            })
-                }
-                }
-            })
-            })
-            .toggle("Defend You", &g_defend, "The squad spreads out beside you and shoots anyone shooting at you or "
-                                             "them.")
-            .toggle("Back Up Your Shots", &g_assist, "Whoever you shoot at joins that same fight.")
-            .toggle("Ride With You", &g_rideAlong, "Get in your vehicle's free seats, and out when you get out.")
-            .toggle("Keep Up", &g_keepUp, "A guard left behind after you teleport is put back beside you once the shooting stops.")
+            .toggle("Pursue Hostiles", &g_hostilePursue,
+                    "Experimental: guards chase hostile peds and current foes instead of waiting for them to come close. "
+                    "Needs Ped ESP on; uses Point Guards and Pursuit Radius.",
+                    [] { save(); })
+            .toggle("Pursue Gang Peds", &g_gangPursue,
+                    "Experimental: guards go after gang members within the pursuit radius. All Gang starts fights with "
+                    "peaceful gang members and can raise your wanted level. Needs Ped ESP on, with its Gangs category.",
+                    [] { save(); })
+            .list("Gang Targets", &g_gangTargets, {"All Gang", "Threatening Only"},
+                  "All Gang: every gang member in range. Threatening Only: one that is hostile, shooting or fighting a guard.",
+                  [] { save(); })
             .integer("Point Guards", &g_gangPoint, 1, kMax, 1, "%d",
+                     "How many guards may chase at once. Anyone attacking you always comes first.",
                      [] { g_gangPoint = clampi(g_gangPoint, 1, kMax); save(); })
             .integer("Pursuit Radius", &g_gangRadius, 25, std::max(25, visuals::pedEspRange()), 5, "%d m",
+                     "How far from you a pursuit may start or go on. Ped ESP's range is the most.",
                      [] { g_gangRadius = gangRadius(); save(); })
+            .info("Pursuit", "Pursuit targets in range and guards pursuing.", [] { return pursuitStatus(); });
+    };
+
+    ui::get(station).rebuild = [](ui::Menu& m) {
+        m.list("When You Go Inside", &g_station, {"Off", "Wait Outside", "Patrol"},
+               "Off: they follow you in. Wait Outside: they hold the door. Patrol: some walk a loop around it. They rejoin "
+               "you when you come out.",
+               [] { g_dirty = true; save(); })
+            .exp()
             .integer("Guards Who Patrol", &g_stationPatrol, 0, kMax, 1, "%d",
+                     "How many walk the loop. Zero: everyone waits at the door.",
                      [] { g_stationPatrol = clampi(g_stationPatrol, 0, kMax); g_dirty = true; save(); })
+            .exp()
             .integer("Patrol Radius", &g_stationRadius, 2, 15, 1, "%d m",
+                     "How far from the door the loop reaches. A point on a roof or past a drop is left out.",
                      [] { g_stationRadius = clampi(g_stationRadius, 2, 15); g_dirty = true; save(); })
+            .exp()
             .integer("Defend Radius", &g_stationLeash, 10, 60, 5, "%d m",
+                     "How far from its post a guard goes after a threat while you're inside.",
                      [] { g_stationLeash = clampi(g_stationLeash, 10, 60); g_dirty = true; save(); })
+            .exp();
+    };
+
+    ui::get(climb).rebuild = [](ui::Menu& m) {
+        m.list("Climb & Vault", &g_climb, {"Off", "On"},
+               "A guard stuck behind a wall or fence climbs or vaults it.",
+               [] {
+                   g_climb = clampi(g_climb, 0, 1);
+                   applyClimbAll();
+                   save();
+                   util::log("bodyguards: climb %s", g_climb ? "on" : "off");
+               })
+            .exp()
+            .integer("Drop From Ledges", &g_drop, 0, 3, 1, "%d m", "How far a stuck guard may drop down. 0: never.",
+                     [] { g_drop = clampi(g_drop, 0, 3); save(); })
+            .exp()
+            .toggle("Avoid Water", &g_avoidWater, "No climbing or dropping in water.", [] { save(); })
+            .exp()
             .integer("Climb Give Up", &g_climbGiveup, 2, 10, 1, "%d s",
+                     "How long a stuck guard keeps trying before it goes back to following you.",
+                     [] { g_climbGiveup = clampi(g_climbGiveup, 2, 10); save(); })
+            .exp();
+    };
+
     ui::get(guards).rebuild = [](ui::Menu& m) {
         int n = 0;
         for (const Guard& g : g_guards) {
@@ -2213,15 +2668,34 @@ int buildMenu() {
             });
         }
     };
+
     ui::get(id).rebuild = [status, hire, orders, behaviour, targets, station, climb, guards, weaponsL](ui::Menu& m) {
+        spawnSquadRow(m);
+        squadSizeRow(m);
+        weaponsRow(m, weaponsL);
+        attackAimedTargetRow(m);
+        followMeRow(m);
+        holdPositionRow(m);
+        bringGuardsRow(m);
+        dismissAllRow(m);
+        m.link("Status", status, "How the squad is doing right now.")
+            .val([] { return util::fmt("%d / %d", alive(), kMax); })
+            .link("Hire", hire, "Spawn or recruit guards, and choose what they carry.")
+            .link("Orders", orders, "Attack, follow, hold, come back or dismiss.")
             .link("Behaviour", behaviour, "Defend, back up your shots, ride along, keep up and formation spacing.")
             .val([] { return i18n::tr(g_defend ? "Defend on" : "Defend off"); })
             .link("Targets & Pursuit", targets, "Ped ESP hostiles, pursuits, gang targets and the pursuit radius.")
             .val([] { return util::fmt(i18n::tr("Pursuing %d").c_str(), pursuingCount()); })
+            .link("When You Go Inside", station, "What guards do while you're inside: wait at the door, or patrol.")
             .val([] { return i18n::tr(g_station == 2 ? "Patrol" : g_station == 1 ? "Wait Outside" : "Off"); })
+            .exp()
+            .link("Climb & Vault", climb, "Let stuck guards climb, vault and drop from ledges.")
             .val([] { return i18n::tr(g_climb ? "On" : "Off"); })
+            .exp()
+            .link("Your Guards", guards, "Every bodyguard's health and distance.")
             .val([] { return util::fmt("%d", alive()); });
     };
+    for (int p : {targets, station, climb}) ui::get(p).remember = false;
     return id;
 }
 

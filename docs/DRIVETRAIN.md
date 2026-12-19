@@ -1,3 +1,9 @@
+# Drivetrain & Sound
+
+From [Daniel210191](https://github.com/Daniel210191)'s [pull request #211](https://github.com/ACDevkit/Kerosene/pull/211) (Kerosene 0.14.0).
+Works in game on Vodka with a DualSense (2026-12-18): the automatic with Fast Shifts and Hold Gear in D, traction
+control and the tachometer.
+
 Open **Vehicle → Drivetrain & Sound** and switch **Enabled** on in a road vehicle. It starts off.
 The controller bindings, tachometer, launch control, ESC, TCS, exhaust effects and extra gauges are opt-in.
 **Reset All to Defaults** asks for confirmation, disables the drivetrain and keeps vehicle equipment.
@@ -15,6 +21,7 @@ to brake to a stop and continue into reverse. Turn the feature off to return the
 | Numpad 9 / 7 or Page Up / Page Down | Shift up or down with the default keyboard preset |
 | N | Select neutral |
 | Shift | Hold the clutch in manual mode |
+| L / K / Y | Toggle low range, toggle the splitter, cycle the range policy (once **Range & Splitter** isn't Off) |
 | Handbrake and full throttle in first or D | Stage a launch at a standstill when Launch Control is enabled |
 | Left / right on a numeric setting | Adjust by one step |
 | Select on a numeric setting | Enter a value directly |
@@ -34,6 +41,8 @@ short gaps in the struggle from triggering a shift. Release the button before sh
 **Range Button**, **Splitter Button** and **Range Mode Button** default to **Off**. This leaves D-pad Right
 available to detach a trailer. Existing bindings are preserved. If a truck shows a **+** beside the gear,
 the splitter is engaged. Press K to switch it off, then clear any binding on Right in **Controller & Keyboard**.
+You can still use L, K and Y with the pad bindings off. A key that is one of Kerosene's hotkeys stays the hotkey's.
+
 ## Traction control (TCS)
 
 Open **Traction Control (TCS)** and turn on **TCS Enabled**. The first activation selects **Normal**.
@@ -196,6 +205,10 @@ then switch to an Elegy and accelerate gently.
   CVTs and single-slot gearboxes only provide telemetry. A missing vehicle emitter prevents custom pops.
   TCS, ESC and wheel telemetry require the full build. Builds with `AUDIO=0` omit the wheel and audio callbacks.
   TCS only controls the player's vehicle from the driver's seat while driving forward.
+- Use only one gearbox mod at a time: with another one's hook on the gearbox, the drivetrain says so and stays off.
+- A hot reload while driving (ViceHook's plugin reload, an update) keeps the car right: the stock gear limits and final
+  drive the old copy held back are kept where the new copy finds them, and it puts them back when you get out or switch
+  it off; when no new copy takes over, the old one puts them back as it unloads (`drivetrain_car.cpp`, `adopt`).
 - Settings live in `drivetrain.ini` and equipment in `drivetrain_vehicles.ini` in the Kerosene data folder.
   Both are included in Reset Kerosene. The standard speedometer setting stays independent.
 - Visual smoke under load is an estimate based on throttle and engine speed. Its intensity ramps up and fades
@@ -229,3 +242,5 @@ navigation, persistence and a restart after a confirmed reset. The stability, wh
 tests check wheel selection, stale data and pedal priority. The lift and manual tests cover exhaust routing,
 clip cleanup, flame placement and sustained power in manual gears. In-game verification is still
 needed for pedal feel, vehicle-specific sounds and exhaust effects, actual hardware inputs and hot reloads.
+`tests/pads/pads_test.cpp` (Windows: `tests\pads\run-pads-test.cmd`) checks the shift buttons kept from the game
+beside the menu and the camera modes.

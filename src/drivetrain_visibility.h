@@ -1,3 +1,6 @@
+#pragma once
+#include <cstdint>
+namespace drive {
 struct HudVisibility {
     uint64_t last = 0, lastAdvance = 0, resume = 0;
     uint32_t clock = 0;
@@ -17,3 +20,4 @@ namespace panel {
 void publish(float x, float y, float width, float height);
 void idle();
 }
+} // namespace drive

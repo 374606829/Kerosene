@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <cstring>
 #include <thread>
+#include <array>
+#include <atomic>
 using namespace drive::wheeldata;
 struct Reg {float f32[4]{};};
 struct Frame {
@@ -63,12 +65,22 @@ int main(){
  for(int wheels:{2,4,6,8,10,12})for(float ratio:{.35f,1.f,12.f,-3.f})
  for(float v:{0.f,.1f,1.f,2.f,8.f,27.f,55.f})for(float spin:{0.f,1.f,10.f,30.f})
  for(float radius:{.22f,.33f,.6f}){example(wheels,ratio,v,spin,radius);n++;}
+ Feed feed;
+ // The reader keeps going while either writer runs, so the check doesn't depend on how the threads are scheduled
+ // (with 2 cores the writers could finish before the reader's fixed count asked for their car).
+ std::atomic<int> running{2};
  auto send=[&](unsigned id){
     for(int i=0;i<420000;i++){
        Sample p;p.count=4;p.time=i+1;p.driven=id;
        for(int j=0;j<4;j++)p.wheels[j].omega=float(i+1);
        feed.publish(10*id,id,p);
+       if((i&1023)==0)std::this_thread::yield();
+    }
+    running--;
+ };
  std::thread a(send,1),b(send,2);
+ int ok=0;
+ for(int i=0;running.load()>0||i<800000;i++){
    unsigned id=1+(i/400)%2;
    Sample r;
    feed.poll(10*id,id,id,r);

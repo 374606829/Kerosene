@@ -8,6 +8,7 @@ void tick(double seconds);
 bool draw();
 void off();
 void detach();
+void unloadNow();  // ViceHook's unload handler (util::onPluginUnload): the car's own gearbox back, natives allowed
 void preview();
 void resetTimes();
 void save();

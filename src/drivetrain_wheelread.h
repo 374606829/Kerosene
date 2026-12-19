@@ -41,4 +41,6 @@ template <class Frame> bool collect(const Frame& v, Sample& result) {
         }
         if (ptr(data)) w.aux = clean(get<float>(data, 0x84), 5000.f);
     }
+    return true;
 }
+} // namespace drive::wheeldata

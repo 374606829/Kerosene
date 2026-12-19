@@ -1,3 +1,8 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include <cstdio>
+#include <cassert>
+using namespace drive;
+int main(){
     for(int mode=0;mode<=1;++mode) {
         Options c; c.mode=mode; c.enabled=true; c.cut=false; c.fast=true; c.creep=0;
         Box b; tuning::SelectorControl box; tuning::Ratios rs{}; tuning::Tune t{};

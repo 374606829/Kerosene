@@ -1217,6 +1217,9 @@ void run(const std::vector<std::string>& lines) {
                 else util::log("lab: bg climb: use on|off|drop N");
             }
             else if (sub == "aim") {
+                int how = 0;
+                game::aimedPed(&how, true);
+                const game::AimInfo& a = game::lastAim();
                 const auto hx = [](const Entity& e) {
                     return util::fmt("%llX:%llX", (unsigned long long)e.a, (unsigned long long)e.b);
                 };

@@ -2,6 +2,8 @@
 #include <mutex>
 #include <sstream>
 #include "version.h"
+#include "drivetrain.h"
+#include "drivetrain_stability.h"
 // Kerosene simulator: runs the real plugin source against a fake GTA VI + ViceHook on Linux.
 // Fibers are ucontext coroutines scheduled once per frame like ViceHook's tick; keys arrive through
 // the registered keyboard handler; every native call is checked against the NativeDB cell count.
@@ -79,6 +81,7 @@ static std::set<uint32_t> g_weaponOk;  // and weapons IS_WEAPON_VALID accepts (e
 static std::set<uint32_t> g_simCarried;  // IS_PED_CARRYING_WEAPON says yes for these (the weapon catalog run)
 static std::map<uint32_t, uint32_t> g_simWeaponGroup;  // GET_WEAPONTYPE_GROUP's answers (the ammo run)
 static std::map<uint32_t, int> g_simMaxAmmo;           // GET_MAX_AMMO's answers (the ammo run; none: the default 0)
+static uint64_t g_simAimPed = 0;                    // GET_ENTITY_PLAYER_IS_FREE_AIMING_AT's answer when set (#90's run)
 static uint32_t g_simCurrentWeapon = 0;                // GET_CURRENT_PED_WEAPON's answer (the ammo run)
 static std::set<uint64_t> g_lazyPeds, g_requested;  // peds the game knows only once they've been requested (REQUEST_MODEL)
 static uint64_t newEnt(int kind, uint64_t model, float x, float y, float z, float h) { uint64_t id = g_nextId++; Ent e; e.kind = kind; e.model = model; e.x = x; e.y = y; e.z = z; e.h = h; W[id] = e; return id; }
@@ -90,6 +93,7 @@ static int g_simLateExit = 0, g_simExitIn = 0;  // CLEAR_PED_TASKS_IMMEDIATELY g
 static uint64_t g_playerPed = 0x1000;  // CHANGE_PLAYER_PED moves this
 static std::map<uint64_t, uint32_t> g_brawl;          // brawling style per ped (0.11.0)
 static std::map<std::pair<uint64_t, int>, bool> g_pflags;  // ped config flags set by Kerosene
+static int g_simInterior = 0;  // 0.14.0: the interior the player stands in (0: outside)
 static std::set<uint64_t> g_simHuman;  // peds IS_PED_HUMAN says yes to (0.11.0: Play as Nearest NPC)
 static bool g_simRefuseSwitch = false;
 static bool g_simOtherLead = true, g_simLeadReady = true, g_simLuciaSpawns = false, g_simJasonInCar = false;  // _IS_OTHER_PROTAGONIST_AVAILABLE, _IS_PROTAGONIST_PED_READY_FOR_SWITCH (Match Body)  // CHANGE_PLAYER_PED does nothing (issue #41: a restore that fails)
@@ -157,7 +161,7 @@ namespace wardrobe { void testWear(uint32_t id); void testRemove(uint32_t id); v
                      void testPedWearOutfit(const Ped& p, int slot); void testDressLikeMe(const Ped& p); int testPedState(const Ped& p, int what);
                      void testPedLook(const Ped& p, int index); int testPedLastLook(const Ped& p);
                      std::string testPedOutfitValue(const Ped& p, int slot); void testSelfWearOutfit(int slot); std::string testStoryOutfit(); void testApplyStoryList(const std::string& list); void testRestoreStoryOutfit(); void testStoryLiveOff(uint32_t item); bool testLayers(std::vector<std::string>* rows, const std::string& select); int testLayersReads(); int testReloadLayers();
-                     bool testListed(uint32_t id, bool both); std::string testRowName(uint32_t id, bool both); bool testPedListed(uint32_t id, bool male, int key); int testWhoMale(); void testTakeAll(); void testPutBack(); std::string testCatTitle(uint32_t id, bool male); int testBehaviourCat(uint32_t id);
+                     bool testListed(uint32_t id, bool both); std::string testRowName(uint32_t id, bool both); bool testPedListed(uint32_t id, bool male, int key); int testWhoMale(); void testTakeAll(); void testPutBack(); bool testWearingNow(std::vector<std::string>* rows, const std::string& select); void testDressingReload(); std::string testOutfitsKey(const std::string& key); std::string testPieceName(uint32_t id); std::string testCatTitle(uint32_t id, bool male); int testBehaviourCat(uint32_t id);
                      int testExtraCount(int kind); uint32_t testExtraPick(int kind, int gender, uint32_t* pack); void testWearExtraStory(uint32_t item, uint32_t pack); void testPhoneCase(uint32_t id);
                      bool testExtraRows(const std::string& group, bool both, std::vector<std::string>* rows, const std::string& select);
                      int testExtraScans(); void testExtraFilter(const std::string& f);
@@ -270,6 +274,7 @@ static float tpT(float x, float y) {
 struct TpBox { float x, y, half, height; };  // a building: flat roof `height` m above the ground
 static std::vector<TpBox> g_boxes;
 static int g_safeMode = 0;
+static int g_safeFailFirst = 0;  // 0.14.0: GET_SAFE_COORD_FOR_PED answers FALSE this many more times (the navigation data streaming in)
 static bool g_wpOn = false; static float g_wp[2] = {0, 0};  // the waypoint, when a test sets one
 static uint64_t g_tallKey = 0; static const float kTallBase = 2.5f;  // a vehicle whose origin is 2.5 m above its wheels' base  // GET_SAFE_COORD_FOR_PED: 0 the street by a building, 1 FALSE, 2 a point as high as the roof, 3 a street point 60 m further, 4 walkable roofs and slopes (a query within 4 m of a roof answers the roof, one below a hill's surface a point 3.5+ m down the slope)
 static const TpBox* tpBoxAt(float x, float y) { for (auto& b : g_boxes) if (std::fabs(x - b.x) < b.half && std::fabs(y - b.y) < b.half) return &b; return nullptr; }
@@ -279,6 +284,7 @@ static bool tpSlopeBelow(float x, float y, float* ox, float* oy) {
         const float px = x + r * std::cos(a * 0.2618f), py = y + r * std::sin(a * 0.2618f);
         if (!tpBoxAt(px, py) && tpT(px, py) <= tpT(x, y) - 3.5f) { *ox = px; *oy = py; return true; }
     }
+    return false;
 }
 static bool tpWaterAt(float x, float y, float* h) {
     if (tpOcean(x, y)) { *h = 0.f; return true; }
@@ -335,8 +341,18 @@ static bool tpNative(const std::string& n, const std::vector<uint64_t>& c, uint6
     if (n == "_GET_WAYPOINT_COORDS" && g_wpOn) { const float v[4] = {g_wp[0], g_wp[1], 0.f, 0.f}; memcpy(ret, v, 16); return true; }
     if (n == "GET_MODEL_DIMENSIONS" && c.size() > 2 && c[0] == g_tallKey) {
         const float mn[3] = {-1.2f, -3.f, -kTallBase}, mx[3] = {1.2f, 3.f, 1.f}; memcpy((void*)c[1], mn, 12); memcpy((void*)c[2], mx, 12); return true;
+    }
+    if (n == "GET_CLOSEST_VEHICLE_NODE_WITH_HEADING") {  // 0.14.0: a road along y -5040 by the test buildings, at ground level
+        const float x = F(0, 0), y = F(0, 1);
+        if (x > 1400.f && x < 2200.f && std::fabs(y + 5040.f) < 100.f) { put(c[2], x); put(c[2] + 4, -5040.f); put(c[2] + 8, tpT(x, -5040.f)); ret[0] = 1; }
+        return true;
+    }
     if (n == "GET_SAFE_COORD_FOR_PED") {
+        if (g_safeFailFirst > 0) { --g_safeFailFirst; return true; }
         if (g_safeMode == 1) return true;
+        if (g_safeMode == 7 && F(1, 0) > tpT(F(0, 0), F(0, 1)) + 20.f) return true;  // the street out of reach from high up (a tower)
+        if (g_safeMode == 8 && tpBoxAt(F(0, 0), F(0, 1))) return true;               // nothing near the middle of a big footprint
+        if (g_safeMode == 5) { const float ix = F(0, 0), iy = F(0, 1); put(c[3], ix + 10.f); put(c[3] + 4, iy); put(c[3] + 8, tpT(ix, iy) - 4.f); ret[0] = 1; return true; }  // a walkway 4 m lower, 10 m away
         const float ix = F(0, 0), iy = F(0, 1), iz = F(1, 0); float x = ix, y = iy;
         if (g_safeMode == 4) {
             const TpBox* b = tpBoxAt(ix, iy); float sx, sy;
@@ -435,6 +451,15 @@ static std::function<void(uint32_t)> g_simOnWear;  // called after a piece is pu
 static int g_simInvId = 0;  // 0.13.0: an inventory id as the game gives it (Jason's was negative); 0: the usual 7
 static bool g_simProfileArmour = false;  // the health test: the armour profile native gives vital 1 a max  // the health test: an inventory id for the player (a story character), -1 as before
 static std::map<uint64_t, int> g_hp;
+// Super Punch (0.14.0, codeApe-7's #227): you in melee with a target, a grapple, TASK_KNOCKED_OUT (a ragdoll at once, its
+// health 10 from the next frame, as in game), a vehicle model's size and a vehicle's body condition.
+static bool g_simMelee = false;
+static uint64_t g_simMeleeTarget = 0;
+static std::set<uint64_t> g_simGrapple, g_simRagdoll;
+static std::map<uint64_t, double> g_simKoAt;
+struct SimDims { float lo[3], hi[3]; };
+static std::map<uint64_t, SimDims> g_simDims;
+static std::map<uint64_t, float> g_simBody;
 static std::map<std::pair<uint64_t, int>, float> g_vital, g_vitalMax;
 // Character attributes (Training Levels, 0.12.0): a lead's id from its character hash, then base ranks per id, and the
 // player ped's own ranks once something sets one (unset ped ranks read 0, as before).
@@ -603,6 +628,7 @@ uint64_t* nativeCall() {
     else if (n == "_SET_PED_BRAWLING_STYLE") g_brawl[E(0)] = uint32_t(E(2));
     else if (n == "GET_PED_CONFIG_FLAG") g_ret[0] = g_pflags.count({E(0), int(E(2))}) ? g_pflags[{E(0), int(E(2))}] : (E(2) == 25 && E(0) != PLAYER);
     else if (n == "SET_PED_CONFIG_FLAG") g_pflags[{E(0), int(E(2))}] = E(3) != 0;
+    else if (n == "GET_INTERIOR_FROM_ENTITY") g_ret[0] = E(0) == g_playerPed ? g_simInterior : 0;  // 0.14.0: Sprint Indoors (#296)
     else if (n == "GET_ENTITY_COORDS") { Ent* e = ent(0); if (E(0) == PLAYER && alive(g_playerVeh)) e = &W[g_playerVeh]; if (e) retVec(e->x, e->y, e->z); }
     else if (n == "GET_ENTITY_HEADING") { Ent* e = ent(0); if (e) { float h = e->h; memcpy(&g_ret[0], &h, 4); } }
     else if (n == "GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS") { Ent* e = ent(0); if (e) { float ox = fcell(c[2]), oy = fcell(c[2], 1), oz = fcell(c[3]);
@@ -637,6 +663,22 @@ uint64_t* nativeCall() {
     else if (n == "HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED") g_ret[0] = g_hurtBy.count(E(0)) && !g_hurtBy[E(0)].empty();
     else if (n == "HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY") g_ret[0] = g_hurtBy.count(E(0)) && g_hurtBy[E(0)].count(E(2));
     else if (n == "CLEAR_ENTITY_LAST_DAMAGE_ENTITY") g_hurtBy.erase(E(0));
+    else if (n == "IS_PED_IN_MELEE_COMBAT") g_ret[0] = g_simMelee && E(0) == g_playerPed;
+    else if (n == "GET_MELEE_TARGET_FOR_PED") retEnt(g_simMelee && E(0) == g_playerPed ? g_simMeleeTarget : 0);
+    else if (n == "GET_PED_IS_GRAPPLING" || n == "GET_PED_IS_BEING_GRAPPLED") g_ret[0] = g_simGrapple.count(E(0));
+    else if (n == "TASK_KNOCKED_OUT") { g_simRagdoll.insert(E(0)); g_simKoAt[E(0)] = g_simTime; }
+    else if (n == "IS_PED_RAGDOLL") g_ret[0] = g_simRagdoll.count(E(0));
+    else if (n == "GET_ENTITY_HEALTH" && g_healthModel && g_simKoAt.count(E(0)) && g_simTime > g_simKoAt[E(0)]) {
+        g_simKoAt.erase(E(0)); g_hp[E(0)] = 10; g_ret[0] = 10; }
+    // Super Punch's (#227) damaged buses; the shop session's car keeps its own health below (g_simShop: Auto Repair's
+    // checks read every health as g_simCarHealth, and 1.0 here made its car look wrecked, repaired every frame).
+    else if (n == "GET_VEHICLE_BODY_HEALTH" && (g_simBody.count(E(0)) || !g_simShop)) { const float f = g_simBody.count(E(0)) ? g_simBody[E(0)] : 1.f; memcpy(&g_ret[0], &f, 4); }
+    else if (n == "GET_MODEL_DIMENSIONS" && g_simDims.count(E(0))) {
+        float* mn = (float*)E(1); float* mx = (float*)E(2); const SimDims& d = g_simDims[E(0)];
+        for (int i = 0; i < 3; ++i) { mn[i] = d.lo[i]; mx[i] = d.hi[i]; } }
+    else if (n == "GET_OFFSET_FROM_ENTITY_GIVEN_WORLD_COORDS") { Ent* e = ent(0); if (e) {
+        const float dx = fcell(c[2]) - e->x, dy = fcell(c[2], 1) - e->y, dz = fcell(c[3]) - e->z, sn = std::sin(e->h), co = std::cos(e->h);
+        retVec(dx * co + dy * sn, -dx * sn + dy * co, dz); } }
     else if (n == "IS_PED_SHOOTING") g_ret[0] = g_shooting.count(E(0));
     else if (n == "GET_PED_RELATIONSHIP_GROUP_HASH") g_ret[0] = g_rel.count(E(0)) ? g_rel[E(0)] : joaat(E(0) == g_playerPed ? "PLAYER" : "CIVMALE");
     else if (n == "SET_PED_RELATIONSHIP_GROUP_HASH") g_rel[E(0)] = uint32_t(E(2));
@@ -737,6 +779,7 @@ uint64_t* nativeCall() {
         const float tx = fcell(c[2]), ty = fcell(c[2], 1);
         for (auto& [id, e] : W) if (e.kind == 0 && id != PLAYER && !e.deleted && std::hypot(e.x - tx, e.y - ty) < 2.f) {
             const int hp = g_hp.count(id) ? g_hp[id] : 200; g_hp[id] = std::max(0, hp - int(c[4])); break; } }
+    else if (n == "GET_ENTITY_PLAYER_IS_FREE_AIMING_AT" && g_simAimPed) { uint64_t* o = (uint64_t*)E(1); o[0] = g_simAimPed; o[1] = 0xBEEF; g_ret[0] = 1; }
     else if (n == "GET_ENTITY_PLAYER_IS_FREE_AIMING_AT") { uint64_t* o = (uint64_t*)E(1); for (auto& [id, e] : W) if (e.kind == 0 && id != PLAYER && !e.deleted) { o[0] = id; o[1] = 0xBEEF; g_ret[0] = 1; break; } }
     else if (n == "GET_GAMEPLAY_CAM_ROT") retVec(g_camPitch, 0, g_camYaw);
     else if (n == "GET_GAMEPLAY_CAM_COORD") { Ent& p = W[PLAYER]; float k = 0.0174533f; float fx = -std::sin(g_camYaw * k) * std::cos(g_camPitch * k), fy = std::cos(g_camYaw * k) * std::cos(g_camPitch * k), fz = std::sin(g_camPitch * k);
@@ -861,7 +904,7 @@ uint64_t* nativeCall() {
 // ------------------------------------------------------------------ the plugin's entry (main.cpp)
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID);
 namespace vehicles { std::string placementProbe(const std::string& model); }  // vehicles.cpp (lab vplace)
-namespace bodyguards { void spawnSquad(int n); }  // bodyguards.cpp (lab bg spawn)
+namespace bodyguards { void spawnSquad(int n); void dismissAll(); }  // bodyguards.cpp (lab bg spawn, bg dismiss)
 namespace noclip { void setActive(bool on); }  // noclip.cpp (Grip: nothing pushed in Noclip)
 
 // ------------------------------------------------------------------ driving
@@ -1161,12 +1204,15 @@ static int tpRun() {
     g_vehKeys.insert(mkey("banshee")); g_tallKey = mkey("mule"); g_vehKeys.insert(g_tallKey);
     Ent pl; pl.model = PLAYER_KEY; pl.x = 100; pl.y = 200; pl.z = 13; W[PLAYER] = pl;
     for (float bx : {1500.f, 1800.f, 2100.f}) g_boxes.push_back({bx, -5000.f, 20.f, 30.f});
+    g_boxes.push_back({1950.f, -5000.f, 15.f, 140.f}); g_boxes.push_back({2400.f, -5000.f, 15.f, 140.f});  // 0.14.0: towers, by the road and away from it
     const float doorX = 1778.f, doorY = -5004.f, doorH = 135.f, doorZ = tpT(doorX, doorY) + 1.f;
     const std::string fixes = g_root + "mods/Kerosene/locations_fixes.txt";
     { FILE* f = fopen((g_root + "mods/Kerosene/locations.txt").c_str(), "a");
       fprintf(f, "LTVOID|20000|20000|0|Other|Test|Test||Off The Map|\nLTEXACT|-4000|5000|0|Other|Test|Test||Exact Test|\n");
       fprintf(f, "LTROOF|1500|-5000|0|Other|Test|Test||Roof Test|\nLTDOOR|1800|-5000|0|Other|Test|Test||Door Test|\n"
                  "LTPREC|2100|-5000|0|Other|Test|Test||Fix Over Door Test|\nLTPLAIN|1500|-5500|0|Other|Test|Test||Plain Test|\n"
+                 "LTWALK|1650|-5060|0|Other|Test|Test||Street Level Test|\nLTTOWER|1950|-5000|0|Other|Test|Test||Tower Test|\n"
+                 "LTTOWER2|2400|-5000|0|Other|Test|Test||Tower Without Road Test|\n"); fclose(f);
       f = fopen(fixes.c_str(), "w");
       fprintf(f, "LTEXACT|-4000.00|5000.00|%.2f\nLTPREC|2100.00|-5000.00|%.2f\n", tpT(-4000.f, 5000.f) + 1.f, tpS(2100.f, -5000.f) + 1.f); fclose(f);
       f = fopen((g_root + "mods/Kerosene/locations_surveyed.txt").c_str(), "w");
@@ -1217,13 +1263,46 @@ static int tpRun() {
 
     for (int mode : {1, 2, 3}) { g_safeMode = mode; const float T = tpT(1500.f, -5040.f); go("LTROOF"); frames(120); const Ent& p = playerPos();
       CHECK(std::fabs(p.z - (T + 1.f)) < 0.6f && std::hypot(p.x - 1500.f, p.y + 5040.f) < 0.5f && !p.frozen,
+            "0.14.0: no street spot (%s) but a road beside it: on the road (z %.1f)", mode == 1 ? "the game answers FALSE" : mode == 2 ? "its point is no lower" : "its point is 82 m away", p.z); }
+    for (int mode : {1, 2, 3}) { g_safeMode = mode; const float R = tpS(2400.f, -5000.f); go("LTTOWER2"); frames(120); const Ent& p = playerPos();
+      CHECK(std::fabs(p.z - (R + 1.f)) < 0.6f && std::hypot(p.x - 2400.f, p.y + 5000.f) < 0.5f && !p.frozen,
             "no street spot (%s) and no road near: on the roof as before and holding (z %.1f)", mode == 1 ? "the game answers FALSE" : mode == 2 ? "its point is no lower" : "its point is 82 m away", p.z); }
     g_safeMode = 0;
+    {   // 0.14.0 (in game: La Vilette 107 m, The Zaffre 146 m kept their roof): from high up the street is out of the game's reach
+        g_safeMode = 7; const float T = tpT(1950.f, -5000.f); go("LTTOWER"); frames(60); const Ent& p = playerPos();
+        CHECK(std::fabs(p.z - (T + 1.f)) < 0.6f && !tpBoxAt(p.x, p.y) && std::hypot(p.x - 1950.f, p.y + 5000.f) < 40.f && !p.frozen,
+              "0.14.0: a 140 m tower, the street out of reach from its roof: asked at the road's height, on the street beside it (%.1f, %.1f, z %.1f)", p.x, p.y, p.z);
+        const float T2 = tpT(2400.f, -5000.f); go("LTTOWER2"); frames(60); const Ent& q = playerPos();
+        CHECK(std::fabs(q.z - (T2 + 1.f)) < 0.6f && !tpBoxAt(q.x, q.y) && std::hypot(q.x - 2400.f, q.y + 5000.f) < 40.f && !q.frozen,
+              "0.14.0: a 140 m tower with no road near: asked lower down to sea level, on the street beside it (%.1f, %.1f, z %.1f)", q.x, q.y, q.z);
+        g_safeMode = 8; const double t0 = g_simTime; const float T3 = tpT(1500.f, -5040.f); auto [n, t] = go("LTROOF"); frames(60); const Ent& r = playerPos();
+        CHECK(std::fabs(r.z - (T3 + 1.f)) < 0.6f && !tpBoxAt(r.x, r.y) && std::hypot(r.x - 1500.f, r.y + 5000.f) <= 60.5f && t < 1.0 && !r.frozen,
+              "0.14.0: nothing found from inside the footprint: asked from the road, on the street (%.1f, %.1f, z %.1f) in %.1f s, no 1.5 s wait", r.x, r.y, r.z, t);
+        (void)t0; g_safeMode = 0; }
+
     { g_safeMode = 4; const float T = tpT(1500.f, -5000.f); auto [n, t] = go("LTROOF"); const Ent& p = playerPos(); const float d = std::hypot(p.x - 1500.f, p.y + 5000.f);
       CHECK(std::fabs(p.z - (T + 1.f)) < 0.6f && d < 40.f && !tpBoxAt(p.x, p.y) && !p.frozen,
             "a walkable roof (the game answers the roof when asked from up there): asked again from lower, on the street beside it (ground %.0f), not the roof: z %.1f, %.0f m from the place (%.1f s)", T, p.z, d, t);
       frames(180); CHECK(std::fabs(playerPos().z - (T + 1.f)) < 0.6f && !tpBoxAt(playerPos().x, playerPos().y), "and stays on the street 3 s later (z %.1f)", playerPos().z);
       g_safeMode = 0; }
+
+    {   // 0.14.0: the navigation data answers nothing for its first frames after a teleport: asked again while held over the roof
+        g_safeFailFirst = 40; const float T = tpT(1500.f, -5000.f); auto [n, t] = go("LTROOF"); const Ent& p = playerPos();
+        CHECK(g_safeFailFirst == 0 && std::fabs(p.z - (T + 1.f)) < 0.6f && !tpBoxAt(p.x, p.y) && !p.frozen,
+              "0.14.0: no answer for 40 frames after landing (the navigation data streaming in): asked again, on the street (z %.1f, %.1f s)", p.z, t);
+        g_safeFailFirst = 0; }
+    {   // 0.14.0: a place at street level (the road beside it at its height) isn't moved down to a lower walkway near it
+        g_safeMode = 5; frames(2); const float T = tpT(1650.f, -5060.f); const double t0 = g_simTime; auto [n, t] = go("LTWALK"); const Ent& p = playerPos();
+        CHECK(std::hypot(p.x - 1650.f, p.y + 5060.f) < 0.5f && std::fabs(p.z - (T + 1.f)) < 0.6f && !p.frozen && countCalls("GET_SAFE_COORD_FOR_PED", t0) == 0,
+              "0.14.0: a place at street level next to a walkway 4 m lower: stays where it is, nothing asked (%.1f, %.1f, z %.1f; %d asks)", p.x, p.y, p.z, countCalls("GET_SAFE_COORD_FOR_PED", t0));
+        g_safeMode = 0; }
+    {   // 0.14.0: in a vehicle, a building's place puts it on the road beside it (a ped's safe spot is a pavement against the wall)
+        const Ent at = playerPos(); g_playerVeh = newEnt(1, g_tallKey, at.x + 3.f, at.y, at.z, 0.f); frames(5);
+        const float T = tpT(1500.f, -5040.f); auto [n, t] = go("LTROOF"); frames(60); const Ent& v = W[g_playerVeh];
+        CHECK(std::hypot(v.x - 1500.f, v.y + 5040.f) < 0.5f && std::fabs(v.z - (T + kTallBase)) < 0.7f && !tpBoxAt(v.x, v.y) && !v.frozen,
+              "0.14.0: in a vehicle, a building's place: on the road beside it (%.1f, %.1f, z %.1f), not the roof or the pavement", v.x, v.y, v.z);
+        W[PLAYER].x = v.x + 2.f; W[PLAYER].y = v.y; W[PLAYER].z = v.z; g_playerVeh = 0; frames(5); }
+
     { g_safeMode = 4; const float T = tpT(-4476.2f, 5312.8f); float sx, sy; const bool slope = tpSlopeBelow(-4476.2f, 5312.8f, &sx, &sy);
       auto [n, t] = go("L529"); frames(180); const Ent& p = playerPos();
       CHECK(slope && std::hypot(p.x + 4476.2f, p.y - 5312.8f) < 0.5f && std::fabs(p.z - (T + 1.f)) < 0.6f && !p.frozen,
@@ -1266,7 +1345,12 @@ static int tpRun() {
     { const Ent at = playerPos(); g_playerVeh = newEnt(1, g_tallKey, at.x + 3.f, at.y, at.z, 0.f); frames(5);
       auto [n, t] = go("LTDOOR"); const float F = tpT(doorX, -5040.f); const Ent& v = W[g_playerVeh];
       CHECK(v.z > F + kTallBase - 0.1f && v.z < F + kTallBase + 0.6f && std::hypot(v.x - doorX, v.y + 5040.f) < 0.5f && !v.frozen && alive(g_playerVeh) &&
+            std::fabs(std::remainder(v.h - doorH * 3.14159265f / 180.f, 6.28318531f)) < 0.02f,
+            "0.14.0: in a vehicle (origin %.1f m above its base) to a surveyed door: on the road by it facing the door, z %.1f (road %.0f), at (%.1f, %.1f) in %.1f s",
+            kTallBase, v.z, F, v.x, v.y, t);
       frames(120); CHECK(std::fabs(W[g_playerVeh].z - (F + kTallBase)) < 0.7f, "the vehicle stays on the road (z %.1f)", W[g_playerVeh].z);
+      W[PLAYER].x = v.x + 2.f; W[PLAYER].y = v.y; W[PLAYER].z = v.z; g_playerVeh = 0; frames(5); }
+
     { frames(5); g_flakyNext = true; const double t0 = g_simTime; auto [n, t] = go("L1851"); frames(240); const float T = tpT(-4315.8f, 3220.5f);
       CHECK(loggedSince("sank to", t0) >= 1 && std::fabs(playerPos().z - (T + 1.f)) < 0.6f && !W[PLAYER].frozen,
             "the ground gives way just after landing (collision not solid yet): caught, put back on top (z %.1f, ground %.0f)", playerPos().z, T); }
@@ -1295,6 +1379,7 @@ static int tpRun() {
         const int expectBad = c.empty() ? 1 : 0;  // "all" includes the off-the-map test place
         CHECK(done && bad == expectBad, "every %s place lands and holds: %d ok, %d not%s%s", cat, ok, bad, bad > expectBad ? ": " : "", bad > expectBad ? bads.c_str() : "");
     }
+
     { FILE* f = fopen(fixes.c_str(), "w"); fprintf(f, "LTEXACT|-3940.00|5040.00|%.2f\n", tpT(-3940.f, 5040.f) + 1.f); fclose(f); locations::load(); frames(5);
       go("LTPLAIN"); const Ent q = playerPos(); const float moved = std::hypot(q.x - 1500.f, q.y + 5500.f);
       CHECK(moved > 30.f, "a fix 72 m off its listed spot calibrates the map: a plain place moved %.0f m", moved);
@@ -1409,6 +1494,85 @@ static int ejectionRun(int phase) {
         CHECK(countCalls(setter, t) == 1 && simCalledWith(setter, PLAYER, 0, t), "disabled while mounted restores default once");
         CHECK(!simRemembered().count(key), "default removed from settings.ini");
     }
+    CHECK(g_argMismatch.empty(), "native cell counts match NativeDB");
+    printf("%d passed, %d failed\n", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+}
+
+// ------------------------------------------------------------------ 0.14.0: Sprint Indoors (#296) and No Restricted Areas (#290)
+// KEROSENE_SIM_INDOOR=1. Sprint Indoors (Daniel210191's #296): the game's own movement flag 535 (its Default movement
+// profile) on the player while inside, off when leaving, switched off, on a character change, in a vehicle, by Turn
+// Everything Off and by ViceHook's unload handler; a flag the game (or another mod) set is never cleared. The speed
+// curve (game memory) is Windows-only. No Restricted Areas (artinMirzay's #290): its page and rows; outside game build
+// 1.0.2.1's Windows code (here) it says it isn't available and stays off.
+static std::vector<void (*)()> g_simUnloadHandlers;  // ViceHook runs every one, in the order registered
+static void simUnloadRegister(HMODULE, void (*h)()) { if (h) g_simUnloadHandlers.push_back(h); }
+static int indoorRun() {
+    printf("== 0.14.0 Sprint Indoors (#296) and No Restricted Areas (#290)\n");
+    W[PLAYER].model = PLAYER_KEY;
+    g_pedOk.insert(PLAYER_KEY);
+    simVhExports()["unloadHandlerRegister"] = reinterpret_cast<FARPROC>(&simUnloadRegister);
+    DllMain((HMODULE)0x5000, DLL_PROCESS_ATTACH, nullptr);
+    frames(420);
+    auto flag = [] { auto it = g_pflags.find({PLAYER, 535}); return it != g_pflags.end() && it->second; };
+    auto press = [](const char* label) { const bool ok = selectRow(label, 120); tap(VK_RETURN); frames(3); return ok; };
+    auto back = [] { tap(VK_BACK); frames(3); };
+    CHECK(g_simUnloadHandlers.size() >= 2, "unload handlers registered: Sprint Indoors and the drivetrain (%d)", int(g_simUnloadHandlers.size()));
+    tap(VK_F7); frames(10);
+    CHECK(open("Player") && open("Movement") && selectRow("Sprint Indoors", 60), "Player > Movement > Sprint Indoors");
+    g_simInterior = 7; frames(30);
+    CHECK(!flag(), "off by default: inside, the game's walk-only profile stays");
+    double t = g_simTime;
+    tap(VK_RETURN); frames(30);
+    CHECK(flag() && simCalledWith("SET_PED_CONFIG_FLAG", PLAYER, 1, t), "on, inside: the game's own Default movement profile (flag 535)");
+    CHECK(simRemembered()["remember.player.Sprint Indoors"] == "1", "kept in settings.ini");
+    g_simInterior = 0; frames(30);
+    CHECK(!flag(), "outside again: the flag given back");
+    g_simInterior = 7; frames(30);
+    CHECK(flag(), "back inside: on again");
+    g_playerVeh = newEnt(1, mkey("buffalo"), 0, 0, 0, 0); g_simSeat = true; frames(30);
+    CHECK(!flag(), "in a vehicle: given back");
+    g_playerVeh = 0; g_simSeat = false; frames(30);
+    CHECK(flag(), "on foot inside: on again");
+    const uint64_t other = newEnt(0, PLAYER_KEY, 0, 0, 0, 0);
+    g_playerPed = other; frames(30);
+    { auto it = g_pflags.find({other, 535});
+      CHECK(!flag() && it != g_pflags.end() && it->second, "a character change: the old one given back, the new one on"); }
+    g_playerPed = PLAYER; frames(30);
+    { auto it = g_pflags.find({other, 535});
+      CHECK(flag() && (it == g_pflags.end() || !it->second), "and back: the other one given back"); }
+    for (auto h : g_simUnloadHandlers) h();
+    CHECK(!flag(), "ViceHook's unload handler (a reload) gives it back at once");
+    frames(30);
+    CHECK(flag(), "(the reload didn't happen: on again)");
+    g_simInterior = 0; frames(30);
+    g_pflags[{PLAYER, 535}] = true;  // the game (or another mod) sets it itself
+    g_simInterior = 7; frames(30); g_simInterior = 0; frames(30);
+    CHECK(flag(), "a flag the game set is never cleared");
+    g_pflags[{PLAYER, 535}] = false;
+    g_simInterior = 7; frames(30);
+    t = g_simTime;
+    tap(VK_RETURN); frames(30);
+    CHECK(!flag() && simCalledWith("SET_PED_CONFIG_FLAG", PLAYER, 0, t), "switched off inside: given back");
+    tap(VK_RETURN); frames(30);
+    CHECK(flag(), "on again");
+    for (int i = 0; i < 4; ++i) back();
+    tap(VK_F7); frames(10);
+    CHECK(open("Settings") && press("Turn Everything Off"), "Settings > Turn Everything Off");
+    frames(30);
+    CHECK(!flag(), "Turn Everything Off: given back");
+
+    // No Restricted Areas: World > Restricted Areas.
+    for (int i = 0; i < 4; ++i) back();
+    tap(VK_F7); frames(10);
+    CHECK(open("World") && open("Restricted Areas"), "World > Restricted Areas");
+    for (const char* row : {"No Restricted Areas", "Use Weapons", "Attack Anyone", "Spare Story Characters", "Steal Cars", "Status"})
+        CHECK(selectRow(row, 20), "the %s row", row);
+    const size_t n0 = g_notes.size();
+    CHECK(press("No Restricted Areas") && notedSince("No Restricted Areas isn't available", n0),
+          "outside the 1.0.2.1 Windows code: says it isn't available");
+    CHECK(!simRemembered().count("remember.world.No Restricted Areas") || simRemembered()["remember.world.No Restricted Areas"] != "1",
+          "and stays off (not saved on)");
     CHECK(g_argMismatch.empty(), "native cell counts match NativeDB");
     printf("%d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
@@ -2791,10 +2955,16 @@ static int driveRun() {
     frames(60);
     auto back = [] { tap(VK_BACK); frames(3); };
     auto press = [](const char* label) { bool ok = selectRow(label, 80); tap(VK_RETURN); frames(3); return ok; };
-    auto taskSpeed = [](double t) {  // the cruise speed of the last drive task since t (m/s), -1 none
+    auto taskSpeed = [](double t) {  // the cruise speed of the last drive or cruise task since t (m/s), -1 none
         float v = -1.f;
-        for (auto& c : g_calls) if (c.t >= t && c.name == "TASK_VEHICLE_DRIVE_TO_COORD" && c.cells.size() > 6) v = fcell(c.cells[6]);
+        for (auto& c : g_calls) {
+            if (c.t < t) continue;
+            if (c.name == "TASK_VEHICLE_DRIVE_TO_COORD" && c.cells.size() > 6) v = fcell(c.cells[6]);
+            if (c.name == "TASK_VEHICLE_DRIVE_WANDER" && c.cells.size() > 4) v = fcell(c.cells[4]);
+        }
         return v; };
+    // 0.14.0 (#229): cruise tasks since t with the GPS route flag (0x4000000) in their driving style
+    auto gpsTasks = [](double t) { int n = 0; for (auto& c : g_calls) n += c.t >= t && c.name == "TASK_VEHICLE_DRIVE_WANDER" && c.cells.size() > 5 && (c.cells[5] & 0x4000000); return n; };
     tap(VK_F7); frames(10);
     CHECK(open("Vehicle") && open("Auto Drive"), "Vehicle > Auto Drive");
     size_t n0 = g_notes.size();
@@ -2805,11 +2975,13 @@ static int driveRun() {
     frames(5);
     double t = g_simTime; n0 = g_notes.size();
     CHECK(press("Drive to Waypoint"), "Drive to Waypoint");
-    CHECK(countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 1 && std::fabs(taskSpeed(t) - 25.f) < 0.1f && notedSince("Auto Drive: on the way", n0),
-          "the game's drive task, at 90 km/h (%.1f m/s)", taskSpeed(t));
+    CHECK(gpsTasks(t) == 1 && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0 && std::fabs(taskSpeed(t) - 25.f) < 0.1f && notedSince("Auto Drive: on the way", n0),
+          "0.14.0 (#229): the game's cruise task along the GPS route (driving flag 0x4000000), at 90 km/h (%.1f m/s)", taskSpeed(t));
     CHECK(selectRow("Auto Drive Speed", 40), "Auto Drive Speed row");
     t = g_simTime; tap(VK_RIGHT); frames(3);
-    CHECK(std::fabs(taskSpeed(t) - 100.f / 3.6f) < 0.1f, "faster while driving: the task again at 100 km/h (%.1f m/s)", taskSpeed(t));
+    { float sp = -1.f; for (auto& c : g_calls) if (c.t >= t && c.name == "SET_DRIVE_TASK_CRUISE_SPEED") sp = fcell(c.cells[2]);
+      CHECK(std::fabs(sp - 100.f / 3.6f) < 0.1f && gpsTasks(t) == 0 && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0,
+            "faster while driving: 100 km/h on the running task (%.1f m/s), no new task (0.14.0)", sp); }
     tap(VK_LEFT); frames(3);
     // The last stretch, then the game clears the waypoint as you reach it: an arrival, not "removed".
     Ent& car = W[g_playerVeh];
@@ -2851,7 +3023,7 @@ static int driveRun() {
     tap(VK_F7); frames(10);
     n0 = g_notes.size(); t = g_simTime;
     tap('K'); frames(10);
-    CHECK(countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 1 && notedSince("Auto Drive: on the way", n0), "K starts Auto Drive");
+    CHECK(gpsTasks(t) == 1 && notedSince("Auto Drive: on the way", n0), "K starts Auto Drive");
     n0 = g_notes.size(); tap('K'); frames(5);
     CHECK(notedSince("Auto Drive stopped", n0), "K again stops it");
     { FILE* f = fopen((g_root + "mods/Kerosene/settings.ini").c_str(), "r"); char line[256]; std::string all, first;
@@ -2859,6 +3031,79 @@ static int driveRun() {
       CHECK(all.find("waypoint_key=J") != std::string::npos && all.find("auto_drive_key=K") != std::string::npos && all.find("undo_teleport_key=auto") != std::string::npos,
             "settings.ini: waypoint_key=J, auto_drive_key=K, undo_teleport_key=auto");
       CHECK(first.rfind("# Kerosene settings", 0) == 0 && all.find("# Hotkeys (menu_key") != std::string::npos, "settings.ini keeps its header and the hotkey help"); }
+    {   // 0.14.0: the GPS route (D-E-N-U's #229) and the recovery when it doesn't take the car closer (chendaleiQ's #181)
+        printf("== 0.14.0 Auto Drive along the GPS route (#229, #181)\n");
+        Ent& c2 = W[g_playerVeh];
+        auto startAt = [&](float x, float y) { c2.x = x; c2.y = y; frames(3); tap('K'); frames(5); };
+        auto stopNow = [&] { if (vautodrive::active()) { tap('K'); frames(5); } };
+        // moving, never closer (no GPS route: the cruise task only wanders): after 45 s, the road node the old way
+        n0 = g_notes.size(); startAt(100.f, 200.f); t = g_simTime;
+        frames(60 * 44);
+        const int early = countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t);
+        frames(60 * 3);
+        CHECK(!early && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 1 && notedSince("no GPS route to follow from here", n0) && vautodrive::active(),
+              "moving 45 s without getting closer: the drive task to the road node instead, still driving");
+        stopNow();
+        // getting closer (25 m every 20 s): the GPS route kept
+        startAt(100.f, 200.f); t = g_simTime;
+        for (int i = 1; i <= 4; ++i) { frames(60 * 20); c2.x += 18.f; c2.y += 18.f; }
+        CHECK(countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0 && vautodrive::active(), "getting closer: the GPS route kept for 80 s");
+        stopNow();
+        // past the route's end: 45 m from the waypoint, then 100 m away again
+        startAt(300.f, 300.f); t = g_simTime; n0 = g_notes.size();
+        c2.x = 470.f; c2.y = 565.f; frames(20);
+        c2.x = 440.f; c2.y = 520.f; frames(20);
+        CHECK(countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 1 && notedSince("no GPS route to follow from here", n0),
+              "driving off again near the end: to the road node instead");
+        stopNow();
+        // backing out of a stuck spot: a waypoint taken away meanwhile ends it, no task given first (#181)
+        startAt(100.f, 200.f); g_simCarSpeed = 0.2f;
+        { const double t0 = g_simTime; for (int i = 0; i < 60 * 30 && !loggedSince("autodrive: standing still", t0); ++i) frames(1); }  // backing out now
+        n0 = g_notes.size(); g_simWaypoint = false; t = g_simTime; frames(120);
+        CHECK(!vautodrive::active() && notedSince("the waypoint was removed", n0) && gpsTasks(t) == 0 && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0,
+              "stuck, backing out, the waypoint removed meanwhile: stopped, not driven to");
+        g_simWaypoint = true; g_simCarSpeed = 20.f;
+        // Off-Road keeps its own way (the shortest, across fields); switched to Calm while driving: the GPS route
+        tap(VK_F7); frames(10);
+        CHECK(selectRow("Driving Style", 40), "Driving Style row");
+        for (int i = 0; i < 3; ++i) { tap(VK_RIGHT); frames(3); }
+        startAt(100.f, 200.f);
+        t = g_simTime - 0.2;
+        CHECK(countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 1 && gpsTasks(t) == 0, "Off-Road: the drive task straight at it, not the GPS route");
+        t = g_simTime;
+        for (int i = 0; i < 3; ++i) { tap(VK_LEFT); frames(3); }
+        const int during = gpsTasks(t) + countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t);
+        frames(40);
+        CHECK(!during && gpsTasks(t) == 1 && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0,
+              "back to Calm while driving (three presses): one task, half a second after the last, along the GPS route");
+        // holding Right on the speed: no new task, the speed on the running one
+        CHECK(selectRow("Auto Drive Speed", 40), "Auto Drive Speed row");
+        t = g_simTime;
+        for (int i = 0; i < 10; ++i) { tap(VK_RIGHT); frames(1); }
+        frames(40);
+        CHECK(gpsTasks(t) == 0 && countCalls("TASK_VEHICLE_DRIVE_TO_COORD", t) == 0 && countCalls("SET_DRIVE_TASK_CRUISE_SPEED", t) >= 10,
+              "ten speed steps while driving: the running task's speed, no new task");
+        for (int i = 0; i < 10; ++i) { tap(VK_LEFT); frames(1); }
+        stopNow();
+        // Off-Road stuck twice on a trip: by road for the rest of the way (along the GPS route to a waypoint)
+        CHECK(selectRow("Driving Style", 40), "Driving Style row again");
+        for (int i = 0; i < 3; ++i) { tap(VK_RIGHT); frames(3); }
+        n0 = g_notes.size();
+        startAt(100.f, 200.f); t = g_simTime; g_simCarSpeed = 0.2f;
+        { const double t0 = g_simTime; for (int i = 0; i < 60 * 40 && !notedSince("Off-Road isn't getting through", n0); ++i) frames(1); (void)t0; }
+        frames(150);
+        CHECK(notedSince("Off-Road isn't getting through: by road along the GPS route instead", n0) && loggedSince("standing still", t) == 2 &&
+              gpsTasks(t) == 1 && vautodrive::active(), "Off-Road stuck twice: backs out, then by road along the GPS route (%d stuck)", loggedSince("standing still", t));
+        g_simCarSpeed = 20.f;
+        stopNow();
+        // and moving 45 s without getting closer: by road too
+        n0 = g_notes.size(); startAt(100.f, 200.f); t = g_simTime;
+        frames(60 * 47);
+        CHECK(notedSince("Off-Road isn't getting through", n0) && gpsTasks(t) == 1, "Off-Road moving 45 s without getting closer: by road along the GPS route");
+        stopNow();
+        for (int i = 0; i < 3; ++i) { tap(VK_LEFT); frames(3); }  // back to Calm
+        tap(VK_F7); frames(10);
+    }
     // J teleports to the waypoint (on foot).
     g_simSeat = false; g_playerVeh = 0; frames(5);
     n0 = g_notes.size(); tap('J'); frames(240);
@@ -2961,6 +3206,9 @@ static int newRun(int phase) {
         CHECK(open("Player") && simCount(simTexts(), "NEW") == 0, "Player: none");
     }
     printf("\n%d passed, %d failed\n", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+}
+
 // Drivetrain menu and settings, without the game-specific gearbox or audio.
 static int drivetrainRun(int phase) {
     Ent pl; pl.model = PLAYER_KEY; pl.h = 0.f; W[PLAYER] = pl;
@@ -3182,6 +3430,7 @@ static int drivetrainRun(int phase) {
     CHECK(cfg.launchPct == 61 && cfg.launchRpm == 3500, "fixed and adaptive targets are independent");
     back();
     CHECK(!cfg.enabled && !cfg.fast && cfg.up.count==2 && cfg.preset==1,"main setup unaffected");
+    frames(180);
     return g_fail ? 1 : 0;
 }
 
@@ -4037,11 +4286,11 @@ static int aimRun(int phase) {
     { for (int i = 0; i < 3; ++i) { shoot(); frames(2); }
       frames(20);
       CHECK(g_hp[civ] == 140, "three shots in flight that all missed: 3 x 20 made up, not less (health %d)", g_hp[civ]); }
-    // The menu open, no gun.
+    // The menu open (0.14.0: a shot the game fired counts, so it works while you set it up), then no gun.
     g_hp[civ] = 200;
     tap(VK_F7); frames(10);
     { const double t = g_simTime; shoot(); frames(20);
-      CHECK(countCalls("SHOOT_SINGLE_BULLET_BETWEEN_COORDS", t) == 0, "the menu open: your shots are your own"); }
+      CHECK(countCalls("SHOOT_SINGLE_BULLET_BETWEEN_COORDS", t) == 1, "the menu open: a shot still goes to the locked person"); }
     tap(VK_F7); frames(20);
     g_simCurrentWeapon = unarmed; frames(30);
     { const int ring = g_aimRingPx; const double t = g_simTime; shoot(); frames(20);
@@ -4973,6 +5222,7 @@ int main() {
     if (getenv("KEROSENE_SIM_JUMP")) return jumpRun();
     if (getenv("KEROSENE_SIM_AMMO")) return ammoRun();
     if (const char* e = getenv("KEROSENE_SIM_EJECTION")) return ejectionRun(atoi(e));
+    if (getenv("KEROSENE_SIM_INDOOR")) return indoorRun();  // 0.14.0: #296 and #290
     if (getenv("KEROSENE_SIM_DRIVE")) return driveRun();
     if (getenv("KEROSENE_SIM_DELETE")) return deleteRun();
     if (getenv("KEROSENE_SIM_SHOP")) return shopRun();
@@ -5922,8 +6172,74 @@ int main() {
                 CHECK(!wears(mask) && !wears(kit), "Take Off Everything takes the game's mask and kit piece off too (%s)", metaped::list(metaped::simLook).c_str());
                 m = g_notes.size();
                 wardrobe::testPutBack(); frames(1500);
-                CHECK(wears(mask) && wears(kit) && wears(hat3) && wears(simcat::pick("Glasses")) && notedSince("dressed again", m),
-                      "Put Clothes Back after Take Off Everything: the clothes, the glasses put on with Kerosene and the game's mask and kit piece back on (%s)", metaped::list(metaped::simLook).c_str());
+                CHECK(wears(mask) && wears(kit) && wears(hat3) && wears(simcat::pick("Glasses")) && notedSince("the clothes from before Take Off Everything, exactly as saved", m),
+                      "Put Clothes Back after Take Off Everything: the clothes, the glasses put on with Kerosene and the game's mask and kit piece back on, exactly (0.14.0) (%s)", metaped::list(metaped::simLook).c_str());
+                CHECK(wardrobe::testOutfitsKey("jason_undressed").empty(), "and once it's all back on, nothing is kept (outfits.ini)");
+            }
+            {   // 0.14.0 (MaximiliumM's #83): what Take Off Everything took off is kept until it's back on, a restart included,
+                // and Wearing Now lists it Off. The jacket is a story outfit's: outside the wardrobe and the catalog, with no
+                // key in its record and none the game can build (#83: Lucia's top on the author's save).
+                const uint32_t jacket = 0x7AC4E770u, glasses = simcat::pick("Glasses");
+                g_pieceCat[jacket] = joaat("jackets");
+                metaped::simKeyless.insert(jacket); metaped::simNoKey.insert(jacket);
+                gamePuts(jacket, "jackets");
+                wardrobe::testTakeAll(); frames(600);
+                const std::string kept = wardrobe::testOutfitsKey("jason_undressed");
+                char jt[16]; snprintf(jt, sizeof jt, "=%08X:", jacket);
+                CHECK(!wears(jacket) && !wears(hat3) && !wears(mask) && kept.find(jt) != std::string::npos && kept.find(mt) != std::string::npos,
+                      "Take Off Everything keeps every piece in outfits.ini, the story jacket and the game's mask too (%s)", metaped::list(metaped::simLook).c_str());
+                std::vector<std::string> rows;
+                wardrobe::testWearingNow(&rows, "");
+                const std::string hatRow = wardrobe::testPieceName(hat3) + "|Off";
+                int offRows = 0;
+                for (const std::string& r : rows) offRows += r.size() > 4 && r.compare(r.size() - 4, 4, "|Off") == 0;
+                CHECK(offRows >= 5 && std::count(rows.begin(), rows.end(), hatRow) == 1,
+                      "Wearing Now lists what came off as Off: the hat, the glasses, the mask, the kit piece, the jacket (%d Off rows)", offRows);
+                wardrobe::testTakeAll(); frames(300);
+                CHECK(wardrobe::testOutfitsKey("jason_undressed") == kept, "a second Take Off Everything keeps the first set");
+                wardrobe::testDressingReload();  // the game restarted: read again from outfits.ini
+                size_t m2 = g_notes.size();
+                wardrobe::testPutBack(); frames(1800);
+                CHECK(wears(jacket) && wears(mask) && wears(kit) && wears(hat3) && wears(glasses) && notedSince("exactly as saved", m2),
+                      "after a restart, Put Clothes Back puts every piece back, the keyless jacket by the game's dressing (%s)", metaped::list(metaped::simLook).c_str());
+                CHECK(wardrobe::testOutfitsKey("jason_undressed").empty(), "and the set is forgotten");
+                // (a wardrobe change builds the look from the wardrobe, and a story outfit's clothes give way to it, as before)
+                metaped::removeItem(Ped{}, jacket, nullptr); frames(5);
+                metaped::simKeyless.erase(jacket); metaped::simNoKey.erase(jacket);
+                // Wearing Now: the hat off from its row, listed Off on the same row, kept over a restart, then back on from it
+                rows.clear();
+                wardrobe::testWearingNow(&rows, "");
+                const std::string hatName = wardrobe::testPieceName(hat3);
+                int at = -1;
+                for (size_t i = 0; i < rows.size(); ++i) if (rows[i].rfind(hatName + "|", 0) == 0) at = int(i);
+                wardrobe::testWearingNow(nullptr, hatName); frames(600);
+                std::vector<std::string> after;
+                wardrobe::testWearingNow(&after, "");
+                char ht[16]; snprintf(ht, sizeof ht, "=%08X:", hat3);
+                CHECK(at >= 0 && !wears(hat3) && after.size() == rows.size() && after[at] == hatName + "|Off" &&
+                      wardrobe::testOutfitsKey("jason_wearing_off").find(ht) != std::string::npos,
+                      "Wearing Now: the hat taken off stays on its row (%d), now Off, and is kept in outfits.ini", at);
+                wardrobe::testDressingReload();
+                after.clear();
+                wardrobe::testWearingNow(&after, "");
+                CHECK(after.size() == rows.size() && after[at] == hatName + "|Off", "still Off after a restart");
+                wardrobe::testWearingNow(nullptr, hatName); frames(900);
+                after.clear();
+                wardrobe::testWearingNow(&after, "");
+                CHECK(wears(hat3) && after.size() == rows.size() && after[at] == rows[at] && wardrobe::testOutfitsKey("jason_wearing_off").empty(),
+                      "selected again: the hat is back on, on the same row, and no longer kept (%s)", after[at].c_str());
+                // the game's own mask (not in the wardrobe): off and back on from its row
+                const std::string maskName = wardrobe::testPieceName(mask);
+                wardrobe::testWearingNow(nullptr, maskName); frames(600);
+                after.clear();
+                wardrobe::testWearingNow(&after, "");
+                const bool maskOff = !wears(mask) && std::count(after.begin(), after.end(), maskName + "|Off") == 1;
+                wardrobe::testWearingNow(nullptr, maskName); frames(900);
+                CHECK(maskOff && wears(mask), "the game's mask: off from its row, listed Off, and back on from it");
+                // changing into an outfit clears what's kept
+                wardrobe::testWearingNow(nullptr, hatName); frames(600);
+                wardrobe::testApplyStoryList(saved); frames(1500);
+                CHECK(wardrobe::testOutfitsKey("jason_wearing_off").empty(), "changing into an outfit clears the Off rows");
             }
             metaped::removeItem(Ped{}, mask, nullptr); metaped::removeItem(Ped{}, kit, nullptr); frames(5);
             metaped::simKeyless.erase(mask); metaped::simKeyless.erase(kit);
@@ -6119,6 +6435,29 @@ int main() {
             wearlook::again();
             for (int i = 0; i < 900 && (jobs::busy() || i < 5); ++i) frame();
             CHECK(headIs(calHead) && wearlook::status().find("paused") == std::string::npos, "Wear Again: on again, the watcher running");
+            // 0.14.0 (Lucia's own face back over a look, since 0.11.1): the same look picked again while it's on, and the game
+            // puts his own face back while it lands. Before, the look's head was taken for the outgoing look's and dropped:
+            // nothing left to watch ("0 head/body/hair pieces kept watch on, no head of its own"), the look read as on over
+            // his own face, and it stayed. Now the look is still known by what it was seen with: put back.
+            {
+                const double tq = g_simTime;
+                const int d0 = dressesNow;
+                double landT = -1;  // the look picked again lands; a quarter second later the game puts his face back, for 3 s
+                g_simFrameHook = [&] {
+                    if (landT < 0 && dressesNow > d0) landT = g_simTime;
+                    if (landT >= 0 && g_simTime - landT > 0.25 && g_simTime - landT < 3.0 && headIs(calHead)) setHead(ownHead);
+                };
+                bool okq = false; std::string whyq;
+                jobs::post("wear again", [&] { okq = wearlook::start(cal, 1, &whyq) == 1; });
+                frames(60 * 12);
+                g_simFrameHook = nullptr;
+                for (int i = 0; i < 900 && jobs::busy(); ++i) frame();
+                frames(60 * 5);
+                for (int i = 0; i < 900 && jobs::busy(); ++i) frame();
+                CHECK(okq && headIs(calHead) && wearlook::status().find("paused") == std::string::npos && loggedSince("known for it this session", tq) >= 1 &&
+                          loggedSince("found off", tq) >= 1,
+                      "0.14.0: the same look again while the game puts his face back: still watched by its head, and back on (%s)", whyq.c_str());
+            }
             // a new session (a load): the look comes back by itself once he's in control
             wearlook::testReset();
             setHead(ownHead);
@@ -7725,6 +8064,97 @@ int main() {
         CHECK(alive(other), "and the file is cleared after (a second start deletes nothing)");
     }
 
+    printf("== super punch (0.14.0, codeApe-7's #227)\n");
+    {   // the throw on the hit frame, the knockdown only for the street's own peds (IS_ENTITY_A_MISSION_ENTITY says yes for
+        // all of them here, as in game), a slap, a grapple left alone, a bus hit at its far end, and the wide vehicle scan
+        // 5 times a second
+        const bool hm = g_healthModel; g_healthModel = true;
+        const uint64_t lastCar = g_playerVeh; g_playerVeh = 0;  // on foot (GET_VEHICLE_PED_IS_USING answers the last car here)
+        Ent& me = W[g_playerPed];
+        const float ox = me.x, oy = me.y;
+        me.x += 400.f; me.y += 400.f;
+        auto at = [&](float dx, float dy, uint32_t pop) {
+            const uint64_t id = newEnt(0, mkey("a_m_y_beach_01"), me.x + dx, me.y + dy, me.z, 0.f);
+            W[id].pop = pop; g_hp[id] = 200; return id; };
+        auto calls = [](const char* name, uint64_t e, double t) { int k = 0; for (auto& c : g_calls) if (c.t >= t && c.name == name && c.cells[0] == e) ++k; return k; };
+        auto gone = [](uint64_t id) { W[id].deleted = true; };
+        tap(VK_F7); frames(10); tap(VK_BACK); frames(3);
+        const bool on = open("Sandbox") && selectRow("Super Punch", 80);
+        tap(VK_RETURN); tap(VK_F7); frames(10);
+        CHECK(on, "Sandbox > Super Punch on");
+        // 1. A street ped at 1 m: thrown on the frame the punch lands, knocked down, its health given back from the 10
+        const uint64_t a = at(0.f, 1.f, 5);
+        frames(3);
+        double t = g_simTime;
+        g_hp[a] = 180; g_hurtBy[a].insert(g_playerPed); g_simMelee = true; g_simMeleeTarget = a;
+        frames(1);
+        CHECK(calls("SET_ENTITY_VELOCITY", a, t) == 1 && calls("TASK_KNOCKED_OUT", a, t) == 1 && loggedSince("super punch ped", t) == 1,
+              "a punch on a street ped: thrown and knocked down on the hit frame (velocity %d, knockdown %d)", calls("SET_ENTITY_VELOCITY", a, t), calls("TASK_KNOCKED_OUT", a, t));
+        g_simMelee = false;
+        frames(3);
+        CHECK(g_hp[a] == 180, "its health is the punch's 180, not the knockdown's 10 (%d)", g_hp[a]);
+        frames(40);
+        const int held = calls("SET_ENTITY_VELOCITY", a, t);
+        CHECK(held >= 6 && held <= 14 && calls("CLEAR_PED_TASKS", a, t) == 1 && calls("TASK_KNOCKED_OUT", a, t) == 1,
+              "the throw held for 0.2 s (%d frames), then it's let up (tasks cleared once), no second throw", held);
+        gone(a);
+        // 2. A mission's ped: no task on it, kicked off its feet by force, still thrown
+        const uint64_t m = at(0.f, 1.f, 7);
+        frames(3);
+        t = g_simTime;
+        g_hp[m] = 170; g_hurtBy[m].insert(g_playerPed); g_simMelee = true; g_simMeleeTarget = m;
+        frames(1); g_simMelee = false; frames(30);
+        CHECK(calls("TASK_KNOCKED_OUT", m, t) == 0 && calls("APPLY_FORCE_TO_ENTITY", m, t) >= 1 && calls("SET_ENTITY_VELOCITY", m, t) >= 1 && g_hp[m] == 170,
+              "a mission's ped: no knockdown task, knocked off its feet by force, thrown (forces %d)", calls("APPLY_FORCE_TO_ENTITY", m, t));
+        gone(m); frames(90);
+        // 3. A slap: you're the damage's source, its health unchanged
+        const uint64_t sl = at(0.f, 1.2f, 5);
+        frames(3);
+        t = g_simTime;
+        g_hurtBy[sl].insert(g_playerPed); g_simMelee = true; g_simMeleeTarget = sl;
+        frames(1); g_simMelee = false; frames(2);
+        CHECK(calls("SET_ENTITY_VELOCITY", sl, t) >= 1 && loggedSince("super punch ped", t) == 1, "a slap (damage from you, health unchanged): thrown");
+        gone(sl); frames(60);
+        // 4. A grapple: the game's, no throw and no shockwave
+        const uint64_t gr = at(0.f, 0.7f, 5);
+        frames(3);
+        t = g_simTime;
+        g_simGrapple.insert(gr); g_hp[gr] = 160; g_hurtBy[gr].insert(g_playerPed); g_simMelee = true; g_simMeleeTarget = gr;
+        frames(10); g_simMelee = false; g_simGrapple.clear();
+        CHECK(calls("SET_ENTITY_VELOCITY", gr, t) == 0 && calls("TASK_KNOCKED_OUT", gr, t) == 0 && loggedSince("super punch", t) == 0,
+              "a strike during a grapple is the game's: no throw");
+        gone(gr); frames(30);
+        // 5. A 13 m bus, you 1 m behind its rear (7.5 m from its middle: past the 6 m the old check allowed)
+        const uint64_t busModel = 0xB05B05B0ull;
+        g_simDims[busModel] = {{-1.3f, -6.5f, -1.f}, {1.3f, 6.5f, 2.5f}};
+        const uint64_t bus = newEnt(1, busModel, me.x, me.y + 7.5f, me.z, 0.f);
+        frames(20);
+        t = g_simTime;
+        g_hurtBy[bus].insert(g_playerPed); g_simBody[bus] = 0.97f;
+        frames(1);
+        CHECK(calls("ACTIVATE_PHYSICS", bus, t) == 1 && calls("SET_ENTITY_VELOCITY", bus, t) == 1 && loggedSince("super punch vehicle at 7.5 m", t) == 1,
+              "a hit at a bus's far end (its box 1 m away, its middle 7.5 m) throws it");
+        frames(30);
+        gone(bus);
+        // 6. The 24 m vehicle scan runs 5 times a second, not every frame
+        frames(10);
+        t = g_simTime;
+        const int before = countCalls("GET_PED_NEARBY_VEHICLES", t);
+        frames(60);
+        const int scans = countCalls("GET_PED_NEARBY_VEHICLES", t) - before;
+        tap(VK_F7); frames(10);
+        const bool off = selectRow("Super Punch", 80);
+        tap(VK_RETURN); tap(VK_F7); frames(10);
+        t = g_simTime;
+        frames(60);
+        const int idle = countCalls("GET_PED_NEARBY_VEHICLES", t);
+        CHECK(off && scans - idle >= 3 && scans - idle <= 7, "Super Punch scans for vehicles about 5 times a second (%d scans in 1 s, %d with it off)", scans, idle);
+        tap(VK_F7); frames(10); tap(VK_BACK); frames(3);
+        CHECK(open("Creator & Freecam"), "back to Creator & Freecam");
+        tap(VK_F7); frames(10);  // closed, as the tests below expect
+        me.x = ox; me.y = oy; g_healthModel = hm; g_playerVeh = lastCar; g_simRagdoll.clear(); g_simKoAt.clear();
+    }
+
     printf("== bookmarks with typed names\n");
     tap(VK_F7); frames(10);
     tap(VK_BACK); frames(3);  // Creator & Freecam: home
@@ -7815,10 +8245,11 @@ int main() {
             {   // a police model's law response: it goes after you (you shot a cop), not as "combat", and misses
                 double tl = g_simTime; g_lawTarget[g2] = PLAYER; frames(20);
                 CHECK(logged("turned on you", tl) == 0, "a guard whose target reads as you but isn't firing is left alone (a follower's leader)");
-                g_shooting.insert(g2); frames(20);
+                g_shooting.insert(g2); frames(40);
                 int forgot = 0; for (auto& k : g_calls) forgot += k.t >= tl && k.name == "_REMOVE_TARGET" && k.cells[0] == g2 && k.cells[2] == PLAYER;
-                CHECK(!g_lawTarget.count(g2) && forgot > 0 && logged("after you 1", tl) == 1,
-                      "a SWAT guard the law sends after you, firing, is taken off you within a quarter second, and forgets you");
+                // 0.14.0 (#90): two readings running, half a second; one can be a shot at a foe in front of you
+                CHECK(!g_lawTarget.count(g2) && forgot > 0 && logged("after you 2", tl) == 1,
+                      "a SWAT guard the law sends after you, firing, is taken off you within half a second, and forgets you");
                 // firing while facing you, at nobody we gave it
                 tl = g_simTime; g_facing.insert({g3, PLAYER});
                 for (int i = 0; i < 40 && logged("firing at you 1", tl) == 0; ++i) { g_shooting.insert(g3); frame(); }  // it keeps firing
@@ -7888,6 +8319,54 @@ int main() {
             CHECK(kept == 0 && told && logged("is a police model", 0) == 1, "a police model is made, recognised and removed, not hired (%d kept)", kept);
             g_copModel = 0;
         }
+    }
+
+    printf("== 0.14.0 (#90): bodyguards' loadouts read back, a dropped order\n");
+    {
+        bodyguards::dismissAll(); frames(5);
+        auto logged = [&](const char* what, double since) { int n = 0; for (size_t i = 0; i < g_logs.size(); ++i) n += g_logT[i] >= since && g_logs[i].find(what) != std::string::npos; return n; };
+        g_playerVeh = 0; g_playerPed = PLAYER;
+        Ent& me = W[PLAYER]; me.x = 100.f; me.y = 200.f; me.z = 30.f; me.h = 0.f;
+        // Gunslinger: the guard carries the Duke Mustang .357 (the other revolver doesn't land here): that is its kit,
+        // and it's in its hands. The game's own loadout call gives an NPC nothing (checked in game), so it isn't used.
+        const uint32_t mustang = 0x63900E61u;
+        g_simCarried = {mustang};
+        double t0 = g_simTime;
+        const uint64_t firstNew = g_nextId;
+        bodyguards::spawnSquad(1); frames(180);  // hired, then armed in the same job (the loadout lands over a few frames)
+        uint64_t guard = 0; for (auto& [id, e] : W) if (id >= firstNew && e.kind == 0 && !e.deleted) guard = id;
+        int equipped = 0; for (auto& k : g_calls) equipped += k.t >= t0 && k.name == "SET_CURRENT_PED_WEAPON" && k.cells[0] == guard && uint32_t(k.cells[2]) == mustang;
+        CHECK(guard && logged("armed: Gunslinger 63900E61", t0) == 1 && equipped >= 1 && countCalls("_GIVE_WEAPON_COLLECTION_TO_PED", t0) == 0,
+              "a hired guard gets the Gunslinger loadout from the catalog, its revolver in its hands (%d, %d)", logged("armed: Gunslinger", t0), equipped);
+        t0 = g_simTime; frames(int(6.0 / g_simStep));
+        CHECK(logged("lost its weapons", t0) == 0 && logged("armed:", t0) == 0, "a guard that still carries its loadout isn't armed again");
+        g_simCarried = {0x0BADBADu};  // the game took its gun
+        t0 = g_simTime; frames(int(6.0 / g_simStep));
+        CHECK(logged("lost its weapons (63900E61)", t0) == 1 && logged("63900E61 of the Gunslinger loadout", t0) == 1,
+              "a guard that lost its loadout is armed again within 5 s (its revolver given again)");
+        frames(int(8.0 / g_simStep));  // that arming finishes (the stand-in pistol and SMG aren't taken here)
+        CHECK(logged("lost its weapons", g_simTime - 7.0) == 0, "and an arming that left nothing isn't repeated every 5 s");
+        g_simCarried.clear();
+
+        // Attack Aimed Target: the guard goes for the ped you aim at; once that ped is far off the order is dropped and the
+        // guard follows you again (an ordered foe used to be kept for good, and the squad stood still after the fight).
+        const uint64_t foe = newEnt(0, mkey("s_m_x_aa_privatesecurityhigh_00"), 100.f, 215.f, 30.f, 0.f);
+        g_simAimPed = foe;
+        for (int i = 0; i < 12 && ui::testCurrentTitle() != "Main Menu" && ui::testCurrentTitle() != ""; ++i) { tap(VK_BACK); frames(3); }
+        if (ui::testCurrentTitle() == "") { tap(VK_F7); frames(10); }
+        CHECK(open("Spawner") && open("Bodyguards") && selectRow("Attack Aimed Target", 40),
+              "Spawner > Bodyguards > Attack Aimed Target, on the page itself");
+        t0 = g_simTime; tap(VK_RETURN); frames(10);
+        int atFoe = 0; for (auto& k : g_calls) atFoe += k.t >= t0 && k.name == "TASK_COMBAT_PED" && k.cells[0] == guard && k.cells[2] == foe;
+        CHECK(atFoe >= 1, "the guard attacks the ped you aimed at (%d combat tasks)", atFoe);
+        g_simAimPed = 0;
+        W[foe].y = 400.f;  // 200 m off: past the squad's fight range
+        t0 = g_simTime; frames(40);
+        int follow = 0; for (auto& k : g_calls) follow += k.t >= t0 && k.name == "TASK_FOLLOW_TO_OFFSET_OF_ENTITY" && k.cells[0] == guard;
+        CHECK(follow >= 1, "an ordered target that's far off is dropped, and the guard follows you again (%d follow tasks)", follow);
+        W[foe].deleted = true;
+        tap(VK_BACK); frames(3); tap(VK_BACK); frames(3);
+        bodyguards::dismissAll(); frames(5);
     }
 
     printf("== One wardrobe for any ped (issue #1): NPCs, spawned peds, a model you became\n");

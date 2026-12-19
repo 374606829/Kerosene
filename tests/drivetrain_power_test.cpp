@@ -1,3 +1,9 @@
+#include "../src/drivetrain_tuning_logic.h"
+#include <cassert>
+#include <cstdio>
+using namespace drive;
+using namespace drive::tuning;
+struct Rig {
     Options opt;
     Tune t;
     Box b;

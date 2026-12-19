@@ -1,3 +1,4 @@
+#include "../src/drivetrain_logic.h"
 #include <iostream>
 #include <cstdlib>
 using namespace drive;

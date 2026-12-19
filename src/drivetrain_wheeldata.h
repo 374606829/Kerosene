@@ -27,6 +27,7 @@ struct Feed {
     void poll(uintptr_t box, uintptr_t motor, uint32_t id, Sample& out) {
         if (lock.test_and_set(std::memory_order_acquire)) return;
         if (!id || id != vehicle || box != wanted.load() || motor != engine) {
+            current = Sample{};
             engine = motor;
             vehicle = id;
             wanted.store(box);

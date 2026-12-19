@@ -1,3 +1,6 @@
+#pragma once
+#include "drivetrain_logic.h"
+
 namespace drive::flames {
 enum Style { Off, Quickshift, Backfire };
 struct Settings {
