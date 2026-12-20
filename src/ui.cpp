@@ -12,6 +12,7 @@
 // page (Search All), and kept from everything else while open (the game window's key messages too); rows named by where
 // they are (RowRef, each page's chain of links) for Favorites and Search All; / and = as the menu's keys.
 #include "kerosene.h"
+#include "toast_layout.h"
 #include <atomic>
 #include <cctype>
 #include <cstring>
@@ -4243,9 +4244,11 @@ void drawToasts(double dt) {
     const Style& ns = S(PNotify);  // 0.13.5: notify_* (box, text, font, width in pixels, its bar's side: indicator_side)
     if (!ns.visible) return;
     TextScope tscope(ns);
-    const float size = ns.textSize, lineH = size * 1.42f, padY = ns.padY >= 0.f ? ns.padY : size * 0.55f, padX = ns.padX >= 0.f ? ns.padX : th::PadX;
+    const float size = ns.textSize, lineH = size * 1.42f, padY = ns.padY >= 0.f ? ns.padY : size * 0.55f;
+    const float padX = ns.padX >= 0.f ? ns.padX : defaultToastPadding(th::PadX, winAspect());
     const float mw = menuWidth();
-    const float w = ns.width >= 0.f ? PX(px1080(ns.width)) : std::max(0.20f, std::min(0.34f, mw * 1.2f));
+    const float w = ns.width >= 0.f ? PX(px1080(ns.width)) :
+        defaultToastWidth(mw, winAspect(), S(PMenu).width > 1.f);
     const float mx = menuX();
     float x = mx;
     const float bottom = 0.955f;
