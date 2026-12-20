@@ -59,6 +59,7 @@ int g_topSpeed = 0;    // percent added (MODIFY_VEHICLE_TOP_SPEED)
 double g_nextSlow = 0;
 const float kPower[] = {1.0f, 1.5f, 2.0f, 3.0f, 5.0f, 10.0f, 25.0f, 50.0f};
 const char* const kPowerNames[] = {"x1 (stock)", "x1.5", "x2", "x3", "x5", "x10", "x25", "x50"};
+
 // Only clear the two overrides we actually applied to this vehicle. Handle
 // changes made by profiles and bindings just like changing the menu rows.
 struct PerformanceOverrides {
@@ -91,6 +92,7 @@ struct PerformanceOverrides {
     }
 };
 PerformanceOverrides performance;
+
 float g_grip = 1.0f;   // Grip (0.11.0): 1 = stock
 int g_brake = 0;       // Brake Power (0.11.1): index into kBrakeNames
 const char* const kBrakeNames[] = {"Stock", "2x", "3x", "5x", "10x", "Instant"};
@@ -195,6 +197,10 @@ void brakes(const Vehicle& v) {
 // where it touches, so it was "damaged" again half a second after every repair, and each repair resets the car (the
 // driver's hand and phone jumped twice a second). A scrape like that (every health at least 97.5%, no tyre burst) on a car
 // that isn't moving waits until it moves or the damage grows; real damage is still fixed at once.
+// 0.14.1 (Maksim1235678901's pull request #256; issues #245, #266): the health getters read 0 to 1 in this build (1.0 at
+// full health, as Super Punch's punch_rules.h found too), so comparing them with 999 and 975 made every car "damaged",
+// and Auto Repair fixed healthy cars twice a second: the driver twitched, the hand and phone flickered, a rotated turret
+// went back to the front. The thresholds are the same fractions of full health.
 bool damaged(const Vehicle& v) {
     // The health getters report 1.0 at full health, even after repair() writes 1000.
     const float worst = std::min({VEHICLE::GET_VEHICLE_ENGINE_HEALTH(v), VEHICLE::GET_VEHICLE_BODY_HEALTH(v),
@@ -839,6 +845,35 @@ void repair(Vehicle v) {
     VEHICLE::SET_VEHICLE_PETROL_TANK_HEALTH(v, 1000.f);
     VEHICLE::SET_VEHICLE_DIRT_LEVEL(v, 0.f);
 }
+
+// Indestructible's protection on one vehicle, or taken off it again.
+// 0.14.1 (issue #275 by manyuedefuyun; #266's Turn Everything Off by weishen1121): switching Indestructible off undid
+// it only on the vehicle you were in at that moment, so switched off on foot or after changing cars the car stayed
+// indestructible for good (a "destroy the vehicle" job couldn't be finished), and Turn Everything Off left Indestructible
+// and Auto Repair on. Kerosene now keeps the one vehicle it protects (g_guarded): the one you're in, still protected
+// while you're out of it, and given back when you get into another, switch it off, Turn Everything Off, Reset Kerosene
+// or reload Kerosene.
+Vehicle g_guarded;
+void protect(const Vehicle& v, bool on) {
+    const BOOL can = on ? FALSE : TRUE;
+    ENTITY::SET_ENTITY_INVINCIBLE(v, on ? TRUE : FALSE);
+    VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, can);
+    // 0.14.1 (Daniel210191's pull request #318): parts tearing off is apart from visible damage in the game, so an
+    // indestructible car still lost a bumper on a hard hit or an edge. This keeps them on.
+    VEHICLE::SET_VEHICLE_CAN_BREAK(v, can);
+    VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, can);
+}
+void unguard() {
+    if (g_guarded.valid() && game::exists(g_guarded)) protect(g_guarded, false);
+    g_guarded = Vehicle{};
+}
+// ViceHook's unload handler (util::onPluginUnload): no car left indestructible (#275) or boosted (#320) by a reload. The
+// options themselves stay as they are: the reloaded Kerosene puts them back on the car you're in.
+void unloadNow() {
+    unguard();
+    performance.clear();
+}
+
 Vehicle needVehicle() {
     Vehicle v = game::vehicle();
     if (!v.valid()) util::notify("Get in a vehicle first");
@@ -1060,10 +1095,20 @@ int buildSpawner() {
 // #211: Drivetrain & Sound drives a car's gearbox only in road vehicles (not boats, aircraft or trains).
 bool drivetrainSupported(uint64_t model) { return roadVehicle(model); }
 
+// Turn Everything Off, Reset Kerosene and Unload Kerosene (0.14.1): Indestructible and Auto Repair off and the car
+// Indestructible protected given back (#266, #275); Engine Power and Top Speed Boost back to stock and taken off the
+// car they were on (Daniel210191's pull request #320).
+void reset() {
+    g_god = false;
+    g_autoRepair = false;
+    unguard();
     g_power = g_topSpeed = 0;
     performance.clear();
 }
+
 int buildOptions() {
+    static const bool s_unloadHandler = util::onPluginUnload(&unloadNow);  // 0.14.1: see unguard (#275)
+    (void)s_unloadHandler;
     // 0.11.0: Vehicle (was Vehicle Options). The two things reached for in a hurry on top, then a page per kind of
     // thing: Auto Drive, what a mod shop changes (Vehicle Modifications: paint, presets, the tracker, nitrous), how it
     // drives (Performance), Vehicle Jump, keeping it in one piece, fuel and keys, the Speedometer. The pages split off
@@ -1153,10 +1198,8 @@ int buildOptions() {
             deleteVehicleJob(v, m ? models::vehicleName(*m) : i18n::tr("the vehicle"));
         });
     ui::get(perfM)
-        })
         .list("Engine Power", &g_power, powers, "Engine power multiplier, held every frame while you drive.")
         .integer("Top Speed Boost", &g_topSpeed, 0, 100, 5, "+%d%%",
-        })
                  "Raises top speed by this percentage in every vehicle you drive.")
         .list("Brake Power", &g_brake, std::vector<std::string>(std::begin(kBrakeNames), std::end(kBrakeNames)),
               "Stronger brakes for the vehicle you drive: 2x to 10x, or Instant (a dead stop). Reversing isn't "
@@ -1200,13 +1243,7 @@ int buildOptions() {
         .markNew("0.11.0");
     ui::get(protM)
         .toggle("Indestructible", &g_god, "Your vehicle can't be damaged and its tyres can't burst.", [] {
-            Vehicle v = game::vehicle();
-            if (!g_god && v.valid()) {
-                ENTITY::SET_ENTITY_INVINCIBLE(v, FALSE);
-                VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, TRUE);
-                VEHICLE::SET_VEHICLE_CAN_BREAK(v, TRUE);
-                VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, TRUE);
-            }
+            if (!g_god) unguard();  // the car it protects, wherever you are (#275)
         })
         .toggle("Auto Repair", &g_autoRepair, "Repairs the vehicle you're in as soon as it takes damage. An "
                 "undamaged car is left alone.")
@@ -1276,16 +1313,17 @@ void tick(double now) {
         if (vehicleJump(now, &why) == VJumpNo::Other) util::notify("%s", why.c_str());
     }
     Vehicle v = game::vehicle();
+    if (!g_god && g_guarded.valid()) unguard();  // switched off by anything (a remembered option, a reset): on foot too
+    performance.update(v);  // #320: Engine Power and Top Speed Boost on the car you're in, taken off the one you left
     if (!v.valid()) { g_gripMs = g_brakeMs = -1; return; }
     downforce(v);
     brakes(v);
     if (now < g_nextSlow) return;
     g_nextSlow = now + 0.5;
     if (g_god) {
-        ENTITY::SET_ENTITY_INVINCIBLE(v, TRUE);
-        VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, FALSE);
-        VEHICLE::SET_VEHICLE_CAN_BREAK(v, FALSE);
-        VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, FALSE);
+        if (g_guarded != v) unguard();  // you got into another vehicle: the last one is yours to wreck again (#275)
+        protect(v, true);
+        g_guarded = v;
     }
     if (g_autoRepair && damaged(v)) repair(v);
 }

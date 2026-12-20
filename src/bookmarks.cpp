@@ -105,12 +105,16 @@ void forgetLastSpot() {
     if (!g_undo.empty()) g_undo.pop_back();
 }
 
+// 0.14.1 (Maksim1235678901's pull request #205): a bookmark is a row with real numbers for its position, so a name that
+// starts with # ("#Pier") loads again; up to 0.14.0 every row starting with # was taken for a comment and dropped on
+// the next start. The header line has words there and is still skipped.
 static bool readNumber(const std::string& text, float& value) {
     const std::string field = util::trim(text);
     char* end = nullptr;
     value = strtof(field.c_str(), &end);
     return end != field.c_str() && *end == '\0' && std::isfinite(value);
 }
+
 void load() {
     g_marks.clear();
     for (const std::string& raw : util::readLines(path())) {
@@ -198,6 +202,7 @@ int buildMenu() {
             float d = game::dist(here, mk.pos);
             m.link(mk.name, g_markMenu, util::fmt("%.1f, %.1f, %.1f", mk.pos.x, mk.pos.y, mk.pos.z), [idx] {
                 g_sel = idx;
+                g_deleteArmed = 0;
             })
                 .val([d] { return d < 1000.f ? util::fmt("%.0f m", d) : util::fmt("%.1f km", d / 1000.f); });
         }
