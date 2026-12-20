@@ -1174,6 +1174,7 @@ int buildOptions() {
             if (!g_god && v.valid()) {
                 ENTITY::SET_ENTITY_INVINCIBLE(v, FALSE);
                 VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, TRUE);
+                VEHICLE::SET_VEHICLE_CAN_BREAK(v, TRUE);
                 VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, TRUE);
             }
         })
@@ -1254,6 +1255,7 @@ void tick(double now) {
     if (g_god) {
         ENTITY::SET_ENTITY_INVINCIBLE(v, TRUE);
         VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, FALSE);
+        VEHICLE::SET_VEHICLE_CAN_BREAK(v, FALSE);
         VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, FALSE);
     }
     if (g_autoRepair && damaged(v)) repair(v);
