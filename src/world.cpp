@@ -284,6 +284,12 @@ float g_speed = 1.0f;
 int g_speedPreset = 0;
 const float kSpeeds[] = {1.0f, 0.5f, 0.25f, 0.1f};
 const char* const kSpeedNames[] = {"1.0x (normal)", "0.5x", "0.25x", "0.1x"};
+// the game allows (SET_TIME_SCALE bottoms out there), the rest are the slow motion presets. Remembered between
+// sessions (Remember Options).
+int g_menuSpeed = 0;
+const float kMenuSpeeds[] = {1.0f, 0.01f, 0.1f, 0.25f, 0.5f, 1.0f};
+const char* const kMenuSpeedNames[] = {"Off", "0.01x", "0.1x", "0.25x", "0.5x", "1.0x (normal)"};
+bool g_slowed = false;  // SET_TIME_SCALE is being held away from 1.0 (slow motion or the menu freeze)
 int g_hour = 12, g_minute = 0;
 bool g_clockFrozen = false;
 // Weather: weather.cpp (0.9.2).
@@ -318,7 +324,7 @@ void reset() {
     suppressTraffic(false);  // Turn Everything Off, Reset and Unload
     if (g_noCops) { g_noCops = false; PED::SET_CREATE_RANDOM_COPS(TRUE); }
     if (g_gravity != 0) { g_gravity = 0; MISC::SET_GRAVITY_LEVEL(0); }
-    if (std::fabs(g_speed - 1.f) > 0.001f) { g_speed = 1.f; MISC::SET_TIME_SCALE(1.0f); }
+    if (g_slowed || std::fabs(g_speed - 1.f) > 0.001f) { g_speed = 1.f; MISC::SET_TIME_SCALE(1.0f); g_slowed = false; }
     weather::reset();
     restricted::off();
 }
@@ -403,13 +409,23 @@ void labArea(float r, uint32_t flags) {
               int(a.vehs.size()));
 }
 
+// ViceHook's unload handler: a reload or unload while the menu is open must not leave the game frozen.
+void unloadNow() {
+    MISC::SET_TIME_SCALE(1.0f);
+    g_slowed = false;
+}
 int buildTime() {
     int id = ui::create("Time & Weather", "time_weather");
+    static const bool s_unloadHandler = util::onPluginUnload(&unloadNow);
+    (void)s_unloadHandler;
     ui::get(id)
         .list("Slow Motion Preset", &g_speedPreset, names(kSpeedNames), "Game speed presets.", [] { g_speed = kSpeeds[g_speedPreset]; })
         .noSave()  // the game speed and the clock always start as the game has them (Remember Options)
         .real("Game Speed", &g_speed, 0.1f, 1.0f, 0.05f, "%.2fx", "Fine control of game speed (MISC::SET_TIME_SCALE, held every frame).")
         .noSave()
+        .list("Freeze Time In Menu", &g_menuSpeed, names(kMenuSpeedNames),
+              "Game speed while the menu is open: Off leaves Game Speed alone, 0.01x is the slowest the game allows. "
+              "Your Game Speed comes back when the menu closes.")
         .integer("Time of Day", &g_hour, 0, 23, 1, "%02d:00", "Scrub the clock: the game follows as you scroll.",
                  [] { CLOCK::SET_CLOCK_TIME(g_hour, g_minute, 0, FALSE); })
         .noSave()
@@ -453,10 +469,11 @@ int buildMission() {
 void tick(double now) {
     Ped me = game::me();
     if (!me.valid()) return;
-    // Every frame. SET_TIME_SCALE is held while slowed (as ViceMenu does) and set back to 1.0 once.
-    static bool s_slowed = false;
-    if (std::fabs(g_speed - 1.f) > 0.001f) { MISC::SET_TIME_SCALE(g_speed); s_slowed = true; }
-    else if (s_slowed) { MISC::SET_TIME_SCALE(1.0f); s_slowed = false; }
+    // Every frame. SET_TIME_SCALE is held while slowed (as ViceMenu does) and set back to 1.0 once. While the menu is
+    // open, Freeze Time In Menu takes over the game speed.
+    const float scale = ui::isOpen() && g_menuSpeed > 0 ? kMenuSpeeds[g_menuSpeed] : g_speed;
+    if (std::fabs(scale - 1.f) > 0.001f) { MISC::SET_TIME_SCALE(scale); g_slowed = true; }
+    else if (g_slowed) { MISC::SET_TIME_SCALE(1.0f); g_slowed = false; }
 
     if (g_traffic != 4) {
         VEHICLE::SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(kDensity[g_traffic]);
