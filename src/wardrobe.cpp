@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+namespace nativeWardrobe { void open(); }
 
 namespace wardrobe {
 namespace {
@@ -4606,6 +4607,7 @@ int buildMenu() {
         reload();
         if (g_cOk) rememberOriginal();
         header(m);
+        m.action("Wardrobe Anywhere", "Open the original game wardrobe here as Jason or Lucia in free roam, including outfits and trunk storage (experimental).",
         static const std::vector<std::string> kWho = {"Automatic", "Jason", "Lucia"};
         m.list("Character", &g_who, kWho, "Whose wardrobe: automatic is the story character you are (or were before a model change).",
                [] { ui::refresh(); })
