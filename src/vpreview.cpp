@@ -90,17 +90,12 @@ std::string textureName(const std::string& model) {
 // launcher settings, and many players got "set game_folder= in settings.ini". 0.13.1 asks the running game instead:
 // whatever layer runs it, the game reads its own files through this process, so the files it has open (its handles)
 // and the ones mapped into memory name its folder. That works for every layer with no setting; the old places and
-// settings.ini's game_folder= (it still wins when set) are kept. Each folder tried, and up to 4 above it.
-std::wstring storeUnder(std::wstring dir) {
-    while (!dir.empty() && (dir.back() == L'\\' || dir.back() == L'/' || dir.back() == L'"')) dir.pop_back();
-    for (int up = 0; up < 5 && !dir.empty(); ++up) {
-        const std::wstring p = dir + L"\\data\\ttdb\\ui\\ttdb_ui.ttpf";
-        if (util::fileExists(p)) return p;
-        const size_t cut = dir.find_last_of(L"\\/");
-        if (cut == std::wstring::npos) break;
-        dir.resize(cut);
     }
-    return std::wstring();
+// settings.ini's game_folder= (it still wins when set) are kept. Each folder tried, and up to 4 above it: the largest
+    WIN32_FILE_ATTRIBUTE_DATA d{};
+    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &d) || (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) return -1;
+    return static_cast<long long>((static_cast<uint64_t>(d.nFileSizeHigh) << 32) | d.nFileSizeLow);
+}
 }
 std::wstring jsonString(const std::string& json, const char* key) {  // "key": "C:\\Games\\..." (no full JSON parser needed)
     const size_t k = json.find(std::string("\"") + key + "\"");
