@@ -102,46 +102,6 @@ Not sure? Download either one and run `install.bat`: it finds your game and tell
   can colour the selected row's arrow ([#228](https://github.com/ACDevkit/Kerosene/pull/228) by
   [artinMirzay](https://github.com/artinMirzay)).
 
-## New in 0.14.0
-
-- **Drivetrain & Sound** (Vehicle > Drivetrain & Sound, [#211](https://github.com/ACDevkit/Kerosene/pull/211) by
-  [Daniel210191](https://github.com/Daniel210191)): a manual gearbox or a quicker automatic, launch control, traction
-  and stability control, exhaust pops and flames, and a tachometer. All off until you turn it on; the
-  [driving guide](docs/DRIVETRAIN.md) has the controls.
-- **No Restricted Areas** (World > Restricted Areas, EXP, [#290](https://github.com/ACDevkit/Kerosene/pull/290) by
-  [artinMirzay](https://github.com/artinMirzay)): weapons, fighting anyone and car theft around story houses, each on
-  its own switch.
-- **Sprint Indoors** (Player > Movement, [#296](https://github.com/ACDevkit/Kerosene/pull/296) by
-  [Daniel210191](https://github.com/Daniel210191)): run and sprint in shops, rooms and walk-only areas.
-- **Wear Their Look holds after the prison chapter**: no more flickering back to Jason's or Lucia's own face and body,
-  and Revert brings them back as themselves.
-- **Bodyguards** ([#90](https://github.com/ACDevkit/Kerosene/pull/90) by [atatotata](https://github.com/atatotata)):
-  they carry the loadout you pick, follow you again after a fight, work with aim assist, and can go after hostiles,
-  wait at the door while you're inside and climb when stuck.
-- **Auto Drive follows the GPS route** ([#229](https://github.com/ACDevkit/Kerosene/pull/229) by
-  [D-E-N-U](https://github.com/D-E-N-U), [#181](https://github.com/ACDevkit/Kerosene/pull/181) by
-  [chendaleiQ](https://github.com/chendaleiQ)).
-- **Locations land on the street, not the roof**, and walk-in hotels at their door
-  ([#84](https://github.com/ACDevkit/Kerosene/pull/84) by [MaximiliumM](https://github.com/MaximiliumM)).
-- **Super Punch throws on contact** ([#227](https://github.com/ACDevkit/Kerosene/pull/227) by
-  [codeApe-7](https://github.com/codeApe-7)).
-- **Put Clothes Back puts back every piece**, and Wearing Now keeps what you take off to put back
-  ([#83](https://github.com/ACDevkit/Kerosene/pull/83) by [MaximiliumM](https://github.com/MaximiliumM)).
-- **Aim Assist works with the menu open**, and **theme pictures stay still** while you scroll.
-
-## New in 0.13.5
-
-- **The Workshop (Main Menu > Workshop):** [kerosene.gg/workshop](https://kerosene.gg/workshop/) in the game. Try a
-  theme on, then install, update or remove any theme or addon with one press. Only checked releases are listed, and
-  nothing goes online until you turn it on.
-- **Theme Studio (Settings > Appearance > Theme Studio):** make your own theme in the menu, see every change at once,
-  and export it to share.
-- **Themes style every part of the menu:** corners, gradients, glows, pictures and GIFs, fonts, sounds and particles.
-  Every key, and a playground to try them: the [themes guide](https://kerosene.gg/docs/themes/).
-- **Addons draw on the screen** (speedometers, minimaps, HUDs) in widgets you move or hide in Settings > HUD Widgets,
-  with hotkeys you change in Settings > Hotkeys > Addon Hotkeys. Making one: the
-  [addons guide](https://kerosene.gg/docs/addons/).
-
 Older releases, and every change with credits: the [changelog](CHANGELOG.md).
 
 ## Install
