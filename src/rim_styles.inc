@@ -1,3 +1,7 @@
+// The game's rim styles: the parts of its "rims" slot (joaat 5FBD8E4D), 475 named in data/vehicle_parts.txt.
+// From Eisbrecher17's reworked vehshop.cpp on #146 (ViceHook menu/spawnlist.h, kLook5fbd8e4d), sorted; every one
+// checked against vehicle_parts.txt's names (0.14.2). Included by vehshop.cpp only.
+
     0x008DAB45, 0x020845BC, 0x0260193F, 0x02FC5BDB, 0x0365474A, 0x0387DBCA, 0x03ACD96A, 0x041D35E8, 0x0442C780, 0x05199FB7,
     0x05220EA0, 0x05824DAC, 0x06785CCF, 0x0736A645, 0x07725957, 0x07C0B9A3, 0x080175B2, 0x083C5408, 0x08C83C7D, 0x08EEE0A0,
     0x097F5BB7, 0x0A5F577B, 0x0A6D1CC9, 0x0A7A5DB5, 0x0BA86EC4, 0x0BEEAEB9, 0x0CD54998, 0x0CEF1E25, 0x0DB15945, 0x0E22FF52,

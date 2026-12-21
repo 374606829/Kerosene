@@ -1,4 +1,4 @@
-# Kerosene v0.14.1-alpha
+# Kerosene v0.14.2-alpha
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/eb4a60bf-39e7-4843-a749-6da4acd803c0" alt="Kerosene.gg" width="55%">
@@ -30,6 +30,48 @@ Which download: Kerosene runs on GTA VI 1.0.2.1, the Xbox Series build. Find you
 | **larp** (CNF) and its forks: GIMZZY's build, **larp-amd**, **larp-more-better**, **Nerr**, **MiniXS**, LarpCity, **bandaid**; also **Vodka**, **vodka-rdna** and **SHADDER** | `Kerosene-<version>-larp.zip` from [kerosene.gg/download](https://kerosene.gg/download/) |
 
 Not sure? Download either one and run `install.bat`: it finds your game and tells you if it's the wrong zip.
+
+## New in 0.14.2
+
+- **Korean, and the whole menu in every language** (Settings > Language): Korean
+  ([#360](https://github.com/ACDevkit/Kerosene/pull/360) by [bscyn](https://github.com/bscyn)), French
+  ([#370](https://github.com/ACDevkit/Kerosene/pull/370) by [fraustiz](https://github.com/fraustiz)), Turkish
+  ([#352](https://github.com/ACDevkit/Kerosene/pull/352) by [bugycugy](https://github.com/bugycugy),
+  [#199](https://github.com/ACDevkit/Kerosene/pull/199) and [#164](https://github.com/ACDevkit/Kerosene/pull/164) by
+  [akarakalp](https://github.com/akarakalp)) and Chinese ([#259](https://github.com/ACDevkit/Kerosene/pull/259) by
+  [codeApe-7](https://github.com/codeApe-7); [#309](https://github.com/ACDevkit/Kerosene/issues/309) by
+  [LexingtonCV2-hub](https://github.com/LexingtonCV2-hub)), and every other menu text in all eleven languages.
+- **Pictures of animals, weapons, items and props** ([#151](https://github.com/ACDevkit/Kerosene/pull/151) by
+  [afkarxyz](https://github.com/afkarxyz)), and of the car you highlight in the phone's ScooterBros app
+  ([#257](https://github.com/ACDevkit/Kerosene/pull/257) by [Daniel210191](https://github.com/Daniel210191)).
+- **Clothes you put on stay after loading a save** (Wardrobe > Keep Changes in Save,
+  [#364](https://github.com/ACDevkit/Kerosene/issues/364), reported by [EgoHeroic](https://github.com/EgoHeroic) and
+  [crimzind](https://github.com/crimzind)).
+- **The menu no longer misses quick presses** ([#335](https://github.com/ACDevkit/Kerosene/issues/335), reported by
+  [xrnrvn](https://github.com/xrnrvn) and [SanderH89](https://github.com/SanderH89)).
+- **Mod Shop: Random Look keeps the wheels on, Back to Stock undoes it**
+  ([#363](https://github.com/ACDevkit/Kerosene/issues/363), reported by [Vektor010](https://github.com/Vektor010)),
+  **and Rims lists the game's 475 rim styles** ([#146](https://github.com/ACDevkit/Kerosene/issues/146), reported by
+  [Eisbrecher17](https://github.com/Eisbrecher17)).
+- **Fill and Infinite Consumables** (Player > Health & Abilities, [#236](https://github.com/ACDevkit/Kerosene/pull/236)
+  by [Gamen0ut](https://github.com/Gamen0ut), asked for in [#215](https://github.com/ACDevkit/Kerosene/issues/215)),
+  **Add All to Wardrobe** ([#223](https://github.com/ACDevkit/Kerosene/pull/223) by
+  [ReSerendipity](https://github.com/ReSerendipity)) and **Lucia's chapter 2 hair**
+  ([#350](https://github.com/ACDevkit/Kerosene/pull/350) by [D-E-N-U](https://github.com/D-E-N-U), asked for in
+  [#327](https://github.com/ACDevkit/Kerosene/issues/327) by [TheCuteMargaret](https://github.com/TheCuteMargaret)).
+- **No more freezes**: Clear Wanted Level and Clear Heat ([#368](https://github.com/ACDevkit/Kerosene/issues/368),
+  reported by [Vektor010](https://github.com/Vektor010)) and loadouts
+  ([#345](https://github.com/ACDevkit/Kerosene/issues/345), reported by
+  [zw19881023-ops](https://github.com/zw19881023-ops)).
+- **Lock Wanted Level holds the chase** ([#348](https://github.com/ACDevkit/Kerosene/pull/348) by
+  [PhialsBasement](https://github.com/PhialsBasement)), and **Super Punch needs a real punch**
+  ([#355](https://github.com/ACDevkit/Kerosene/pull/355) by [codeApe-7](https://github.com/codeApe-7)).
+- **Vehicle pictures show where every card stayed empty** ([#371](https://github.com/ACDevkit/Kerosene/pull/371) by
+  [arnaudaprahamian](https://github.com/arnaudaprahamian), reported in
+  [#308](https://github.com/ACDevkit/Kerosene/issues/308) by [zw19881023-ops](https://github.com/zw19881023-ops)), and
+  **the installer warns about the Americas Launcher**, which Kerosene doesn't load under
+  ([#359](https://github.com/ACDevkit/Kerosene/issues/359) by [Runixzan](https://github.com/Runixzan),
+  [#286](https://github.com/ACDevkit/Kerosene/issues/286)).
 
 ## New in 0.14.1
 
@@ -170,9 +212,10 @@ Experimental Options locks them); **N/A** = no native for it in 1.0.2.1 yet (the
 
 ## Languages
 
-English, 简体中文, Français, Deutsch, Polski, Español (Latinoamérica), Português (Brasil), Русский and Türkçe:
-**Settings > Language**, then reload the plugins. Clothing, vehicle, weapon and item names are the game's own in each
-language; anything not translated yet (0.13.0's, 0.13.1's and 0.13.5's new rows, for now) shows in English. To translate:
+English, 简体中文, 한국어, Français, Deutsch, Italiano, Polski, Español (Latinoamérica), Português (Brasil), Русский and
+Türkçe: **Settings > Language**, then reload the plugins. Every menu text is translated in each of them (0.14.2; see
+docs/TRANSLATING.md for how). Clothing, vehicle, weapon and item names are the game's own in each language where Kerosene
+has them; the rest, and people's and places' names, show in English. To translate or correct:
 [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Controls

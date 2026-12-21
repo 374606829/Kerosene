@@ -6,7 +6,12 @@
 // found going up from there was a layer with no vehicle picture in it, and every card stayed empty (#308). So every
 // level is looked at, and the largest store wins.
 #pragma once
+
+#include <algorithm>
 #include <string>
+#include <utility>
+#include <vector>
+
 namespace vpreview {
 
 // The largest data\ttdb\ui\ttdb_ui.ttpf under dir or one of the 4 folders above it, "" when there is none.
@@ -24,4 +29,23 @@ std::wstring largestStoreUnder(std::wstring dir, SizeOf sizeOf) {
         dir.resize(cut);
     }
     return best;
+}
+
+// 0.14.2: the largest store any of dirs leads to (largestStoreUnder of each), "" when none. The files the game has open
+// are in its own folder and in its packs' folders in no particular order, so the first folder that leads to a store
+// isn't always the one that leads to the game's own.
+template <class SizeOf>
+std::wstring largestStoreOf(const std::vector<std::wstring>& dirs, SizeOf sizeOf) {
+    std::wstring best;
+    long long bestSize = -1;
+    std::vector<std::wstring> seen;  // each store's size asked once
+    for (const std::wstring& d : dirs) {
+        std::wstring p = largestStoreUnder(d, sizeOf);
+        if (p.empty() || std::find(seen.begin(), seen.end(), p) != seen.end()) continue;
+        if (const long long size = sizeOf(p); size > bestSize) best = p, bestSize = size;
+        seen.push_back(std::move(p));
+    }
+    return best;
+}
+
 }  // namespace vpreview

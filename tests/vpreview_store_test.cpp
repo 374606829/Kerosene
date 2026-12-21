@@ -2,6 +2,8 @@
 
 #include <cstdio>
 #include <map>
+#include <vector>
+
 int main() {
     int failures = 0;
     auto check = [&](const char* name, const std::wstring& actual, const std::wstring& expected) {
@@ -33,5 +35,27 @@ int main() {
     check("no store", under(L"C:\\Other\\Folder"), L"");
     check("an empty store is still a store", under(L"E:\\Empty"), L"E:\\Empty\\data\\ttdb\\ui\\ttdb_ui.ttpf");
     check("nothing asked", under(L""), L"");
+
+    // 0.14.2: across folders, the largest store any of them leads to (the game's open files come in no set order)
+    auto of = [&](std::vector<std::wstring> dirs) { return vpreview::largestStoreOf(dirs, sizeOf); };
+    const std::map<std::wstring, long long> split = {  // the game's own store in a pack, its patch layer in another
+        {L"H:\\G\\pack\\core\\data\\ttdb\\ui\\ttdb_ui.ttpf", 845115648},
+        {L"H:\\G\\pack\\core_restofworld\\data\\ttdb\\ui\\ttdb_ui.ttpf", 4729600},
+    };
+    auto splitSize = [&](const std::wstring& p) -> long long {
+        const auto it = split.find(p);
+        return it == split.end() ? -1 : it->second;
+    };
+    check("a layer's folder first, then the game's", of({L"G:\\Game\\pack\\core_restofworld001", L"G:\\Game"}), own);
+    check("the game's folder first", of({L"G:\\Game", L"G:\\Game\\pack\\core_restofworld"}), own);
+    check("folders with no store are passed over", of({L"C:\\Other", L"G:\\Game\\pack\\core_restofworld", L"D:\\x"}), own);
+    check("none of them leads to a store", of({L"C:\\Other", L"D:\\x"}), L"");
+    check("no folders", of({}), L"");
+    check("the own store beside the layer, not above it",
+          vpreview::largestStoreOf(std::vector<std::wstring>{L"H:\\G\\pack\\core_restofworld", L"H:\\G\\pack\\core"}, splitSize),
+          L"H:\\G\\pack\\core\\data\\ttdb\\ui\\ttdb_ui.ttpf");
+    check("climbing alone finds only the layer there",
+          vpreview::largestStoreUnder(L"H:\\G\\pack\\core_restofworld", splitSize), L"H:\\G\\pack\\core_restofworld\\data\\ttdb\\ui\\ttdb_ui.ttpf");
+    if (!failures) std::printf("vpreview_store_test: all passed\n");
     return failures ? 1 : 0;
 }

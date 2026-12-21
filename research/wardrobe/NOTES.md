@@ -510,3 +510,6 @@ Asked for: one row that puts every catalog piece a story character doesn't own i
   `larp-image+0x375702F`, same registers both times; 90 s idle did not). 600 ms between commits, the read-back every 4
   commits and a progress notice every 10 ran all 108 commits through (about 70 s). The crash's cause is not known; the
   slower pace is what shipped.
+
+What ships (0.14.2, ReSerendipity's #223; `wallet::addItems` already since 0.13.0): `addAllToWardrobe` (wardrobe.cpp),
+menu Wardrobe > Add All to Wardrobe (EXP). The simulator has no transaction code, so the row reports it unavailable there.
