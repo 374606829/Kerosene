@@ -365,6 +365,7 @@ int selected();                   // the selected row of the current page, -1 if
 // (pull request #221).
 struct Card { int tex = -1; float aspect = 2.f; bool loading = false; std::string title, note; std::vector<std::string> tags; };  // title "": the row's name
 void cardFor(const char* kind, std::function<bool(const std::string& id, Card* out)> fill);
+void drawPhoneCard(const Card& c);
 void select(int index);           // selects that row of the current page (scrolled into view)
 bool currentRef(RowRef* out);     // where the selected row is (a copy: where its original is); false if nothing is selected
 bool currentPageRef(RowRef* out); // the page shown, as the link that opens it; false on the Main Menu or when not known

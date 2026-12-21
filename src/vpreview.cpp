@@ -366,11 +366,8 @@ bool start() {
 }
 
 // The card for a vehicle row (ui::cardFor "vehicle": "<model key>|<setup>").
-bool fill(const std::string& id, ui::Card* c) {
-    const size_t bar = id.find('|');
-    const uint64_t key = strtoull(id.substr(0, bar).c_str(), nullptr, 16);
-    const models::Model* m = models::find(models::VEHICLES, key);
-    if (!m || !ui::settings.pictures) return false;
+bool fillVehicle(const models::Model* m, ui::Card* c) {
+    if (!m) return false;
     // the name is the row's (a version's own name too); tags: its category, then its spawn code
     if (!m->category.empty()) c->tags.push_back(i18n::name("category", m->category, m->category));
     c->tags.push_back(m->name);
@@ -411,10 +408,56 @@ bool fill(const std::string& id, ui::Card* c) {
     }
     return true;
 }
+    if (!ui::settings.pictures) return false;
         if (icon) c->iconAspect = g_slots[size_t(e.slot)].aspect;
         return false;
         g_queue.push_front(entry);
+#ifdef _WIN32
+bool readStory(uintptr_t p, void* dest, size_t size) {
+    SIZE_T got = 0;
+    return ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(p), dest, size, &got) && got == size;
+    const uintptr_t image = reinterpret_cast<uintptr_t>(getGameBase());
+    scooter::Arena a{};
+    for (uintptr_t p = a.base; p < a.base + a.size;) {
+        MEMORY_BASIC_INFORMATION r{};
+        if (!VirtualQuery(reinterpret_cast<const void*>(p), &r, sizeof(r)) || r.State != MEM_COMMIT ||
+        const uintptr_t next = uintptr_t(r.BaseAddress) + r.RegionSize;
+        if (next <= p) return {};
+        p = next;
+    }
+}
 }  // namespace
+void drawPhoneVehicle(uint64_t key) {
+    if (!key || ui::hidden() || ui::isOpen() || !ui::settings.scooterPreview) return;
+    const auto* model = models::find(models::VEHICLES, key);
+    ui::Card card;
+    if (!fillVehicle(model, &card)) return;
+    card.title = models::vehicleName(*model);
+    ui::drawPhoneCard(card);
+void drawPhone(double now) {
+#ifdef _WIN32
+    static scooter::Focus focus;
+    static double wake = 0;
+    static uint64_t previous = 0;
+    if (now < wake) return;
+    if (!ui::settings.scooterPreview || ui::hidden() || ui::isOpen() || getGameVersion() != KEROSENE_GAME_BUILD ||
+        !game::me().valid() || STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS() || CAM::IS_SCREEN_FADED_OUT()) {
+        focus.reset();
+        previous = 0;
+        wake = now + .10;
+    const bool up = !focus.bound() && PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE);
+    const uint64_t key = focus.poll(storyArena(now), readStory, now, up);
+    wake = now + ((up || focus.bound()) ? 0 : .055);
+    if (key != previous) {
+        const auto* m = key ? models::find(models::VEHICLES, key) : nullptr;
+        util::log("ScooterBros: %s", m ? m->name.c_str() : (key ? "unknown model" : "hidden"));
+        previous = key;
+    }
+    drawPhoneVehicle(key);
+#else
+    (void)now;
+#endif
+}
 
 bool* enabled() { return &ui::settings.pictures; }  // Settings > Appearance > Picture Previews (saved there)
 void init() {
