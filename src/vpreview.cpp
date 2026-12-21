@@ -13,6 +13,8 @@
 // and afkarxyz's #151 (picture packs); the store's format is from bcpack-rs (Ahmet Dedeler) and the research notes in
 // research/vehicles/PICTURES.md.
 #include "kerosene.h"
+#include "picture_keys.h"
+#include "vpreview_store.h"
 #if __has_include("ttpf.h")
 #include "ttpf.h"
 #else  // (while ttpf.cpp is being written: no pictures)
@@ -279,6 +281,7 @@ void worker() {
             model = g_queue.front();
             g_queue.pop_front();
         }
+        if (!g_storeOpen) openStoreIfDue();
         ttpf::Picture pic;
         std::string why;
         const uint64_t key = ttpf::name64(textureName(model));
@@ -320,6 +323,7 @@ void worker() {
             continue;
         }
         s.model = model;
+        s.aspect = float(pic.width) / float(pic.height);
         s.used = g_useClock++;
         e.state = State::Ready;
         e.slot = int(best);
@@ -407,10 +411,18 @@ bool fill(const std::string& id, ui::Card* c) {
     }
     return true;
 }
+        if (icon) c->iconAspect = g_slots[size_t(e.slot)].aspect;
+        return false;
+        g_queue.push_front(entry);
 }  // namespace
 
 bool* enabled() { return &ui::settings.pictures; }  // Settings > Appearance > Picture Previews (saved there)
-void init() { ui::cardFor("vehicle", fill); }
+void init() {
+    ui::cardFor("vehicle", fill);
+        c->tags.push_back(i18n::tr("Base icon"));
+    ui::cardFor("spooner", [](const std::string& id, ui::Card* c) {
+    });
+}
 // DllMain detach: the thread is told to end (it holds its own reference to the DLL, so it's never waited on here).
 void shutdown() {
     {

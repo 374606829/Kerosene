@@ -5476,7 +5476,11 @@ void drawCard(Menu& m, const Frame& f, float x, float w, float menuTop) {
         masked = true;
     }
     rect(cx - PX(1), top - PY(1), cw + PX(2), ch + PY(2), WithA(0x000000FF, uint32_t(0x60 * g_alpha)));  // a soft edge
-    if (c.tex >= 0) {
+    if (c.tex >= 0 && c.iconAspect > 0.f) {
+        const float h = std::min(ch * .67f, cw * .92f * (g_winW / g_winH) / c.iconAspect);
+        const float iw = h * c.iconAspect * (g_winH / g_winW);
+        drawImage(c.tex, cx + (cw - iw) * .5f, top + ch * .38f - h * .5f, iw, h, g_alpha);
+    } else if (c.tex >= 0) {
         drawImage(c.tex, cx, top, cw, ch, g_alpha);
     } else {
         vgrad(cx, top, cw, ch, th::TitleBar, th::Panel);
