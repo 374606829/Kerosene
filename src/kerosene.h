@@ -190,6 +190,7 @@ struct State {
     bool neverWanted = false, noRagdoll = false, stamina = false, focus = false;  // focus: Unlimited Focus (0.10.1)
     bool noVehicleEjection = false;  // never knocked off a motorcycle or bicycle (0.12.1, #161)
     bool regen = false;  // Fast Health Regeneration (0.11.0)
+    bool infiniteConsumables = false;  // Zombix, Adrenaline, cigarettes, cigars and vapes put back after each use (0.14.2, #236)
     bool superJump = false, jumpForward = false;  // Super Jump, and at 45 degrees the way you're heading (0.11.0)
     float jumpHeight = 5.0f;                      // metres a super jump reaches
     bool explosiveLanding = false;                // a super jump lands with a blast, bigger the higher it's set (0.12.1, #138)

@@ -138,6 +138,25 @@ void armourVest() {
     g_vestUntil = util::now() + kProfileWait;
     g_vestNext = 0;
 }
+constexpr Consumable kConsumables[] = {
+    {0x2D06662E, 5},   // Zombix
+    {0x11B52F05, 3},   // Adrenaline
+    {0x3C9C3511, 40},  // Cigarettes
+constexpr int kConsumableBatch = 25;
+        int kept = 0, refused = 0;
+        if (*result != 0) break;
+void fillConsumables() {
+    util::log("player: fill consumables: %d asked for, result %d", n, r);
+    if (r == 1) return util::notify("Fill Consumables: your inventory isn't ready, try again in a moment");
+    if (r < 0) return util::notify("Fill Consumables: not available on this game build");
+    if (r != 0) return util::notify("Fill Consumables: the game didn't take them (ViceHook.log has the result: please send it)");
+void consumablesTick(double now) {
+    if (now < g_consumablesNext) return;
+    g_consumablesNext = now + 0.5;
+    if (n <= 0) return;
+    util::log("player: infinite consumables: %d put back, result %d", n, r);
+    if (r != 0) g_consumablesNext = now + 5.0;
+}
 void vestTick(const Ped& p, double now) {
     if (g_vest == Vest::Idle || now < g_vestNext) return;
     g_vestNext = now + 0.25;
@@ -1146,6 +1165,11 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .markNew("0.11.0")
         .info("Armour", "Your armour now, and the most it holds: \"none\" without armour.", armourText)
         .markNew("0.11.0")
+        .action("Fill Consumables", "Your Zombix, Adrenaline, cigarettes, cigars and vapes to the most the game lets you "
+                "carry (5, 3, 40, 3 and 3), booked into Jason's or Lucia's inventory the way a shop books a purchase. "
+                "Already full: nothing changes.", [] { fillConsumables(); })
+        .toggle("Infinite Consumables", &S.infiniteConsumables, "Your Zombix, Adrenaline, cigarettes, cigars and vapes "
+                "never run down: each one you use is put back within half a second, the way Fill Consumables does it.")
         .toggle("No Ragdoll", &S.noRagdoll, "You don't fall over when hit, explosions included.", changed(&State::noRagdoll))
         .toggle("No Vehicle Ejection", &S.noVehicleEjection,
                 "Stay on motorcycles and bicycles in a crash. You can still get off normally.",
@@ -1358,6 +1382,7 @@ void tick(double now) {
         recoverStuckFall(p, now);
     }
     if (S.regen) regenTick(p, now);
+    if (S.infiniteConsumables) consumablesTick(now);
     vestTick(p, now);
     if (S.focus && now >= g_nextFocus) {  // a quarter second: Focus drains while you aim, a capped charge keeps it topped up
         g_nextFocus = now + 0.25;
