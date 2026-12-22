@@ -1,0 +1,46 @@
+diff --git a/src/games/gta6/gta6_mode.h b/src/games/gta6/gta6_mode.h
+--- a/src/games/gta6/gta6_mode.h
++++ b/src/games/gta6/gta6_mode.h
+@@ -62,1 +62,1 @@
+-    bool Allow(std::uint32_t threadId, std::uint64_t nowUs) {
++    bool Allow(std::uint32_t threadId, std::uint64_t nowUs, bool preferCurrent = false) {
+@@ -67,1 +67,1 @@
+-            if (nowUs - last_ < repin_) return false;
++            if (nowUs - last_ < (preferCurrent ? spacing_ : repin_)) return false;
+diff --git a/src/games/gta6/gta6_profile.cpp b/src/games/gta6/gta6_profile.cpp
+--- a/src/games/gta6/gta6_profile.cpp
++++ b/src/games/gta6/gta6_profile.cpp
+@@ -1025,1 +1025,20 @@
++// Briefly prefer already-running story scripts that normally own entities.
++// The title's own eligibility check remains authoritative on every attempt.
++std::atomic<std::uint64_t> preferOwnerUntil{};
++std::atomic<std::uint32_t> preferredStoryInstance{};
++extern "C" __declspec(dllexport) void shvi_prefer_story_instance(std::uint32_t instance) {
++    preferredStoryInstance.store(instance, std::memory_order_relaxed);
++    preferOwnerUntil.store(NowUs()+300000, std::memory_order_relaxed);
++}
++extern "C" __declspec(dllexport) void shvi_prefer_entity_owner() {
++    preferredStoryInstance.store(0, std::memory_order_relaxed);
++    preferOwnerUntil.store(NowUs()+300000, std::memory_order_relaxed);
++}
++extern "C" __declspec(dllexport) int shvi_is_entity_owner_tick() {
++    if (!t_tickThread || !g_heaps.imageBase) return 0;
++    __try {
++        std::uint32_t owner = 0;
++        reinterpret_cast<char (*)(std::uint32_t*)>(g_heaps.imageBase + 0x4F61E80)(&owner);
++        return static_cast<int>(owner);
++    } __except(EXCEPTION_EXECUTE_HANDLER) { return 0; }
++}
++
+ void TickAfterScriptCall() {
+@@ -1035,1 +1054,7 @@
+-    if (!g_vi.gate.Allow(GetCurrentThreadId(), NowUs())) return;
++    const auto time = NowUs();
++    static std::uint64_t lastRun = 0;
++    bool prefer = time < preferOwnerUntil.load(std::memory_order_relaxed);
++    auto selected = preferredStoryInstance.load(std::memory_order_relaxed);
++    auto owner = prefer ? static_cast<std::uint32_t>(shvi_is_entity_owner_tick()) : 0u;
++    bool eligible = owner && (!selected || owner == selected);
++    if (prefer && !eligible && time - lastRun < 50000) return;
++    if (!g_vi.gate.Allow(GetCurrentThreadId(), time, eligible)) return;
++    lastRun = time;

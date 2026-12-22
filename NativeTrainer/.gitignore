@@ -1,0 +1,7 @@
+# NativeTrainer generated/runtime artifacts
+package/mods/**/*.dll
+package/shvi/**/*.asi
+package/mods/LeonidaF5/
+*.pyc
+*.previous
+__pycache__/

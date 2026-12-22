@@ -1,0 +1,14 @@
+--- a/src/games/gta6/gta6_profile.cpp
++++ b/src/games/gta6/gta6_profile.cpp
+@@ -663,3 +663,5 @@
+ }
+ 
++#include "scene_replay.inl"
++
+ void ProgramLinkDetour(void* program) {
+@@ -671,3 +673,5 @@
+             std::lock_guard lock(g_programsMu);
+             g_programs[pi.name] = reinterpret_cast<std::uintptr_t>(program);
++            if(pi.name==requestedScene)
++                LinkVehicleScene(reinterpret_cast<std::uintptr_t>(program),true);
+             if(pi.name==0x35814913 && witchReplayRequested){

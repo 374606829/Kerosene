@@ -1,0 +1,119 @@
+# 分类<TAB>主题<TAB>现场说明（/ 分行）<TAB>资料键<TAB>原版选择器；p 程序，k 内容名，x 内容哈希，a 仅前往观察地点
+@source	secrets	玩家实录 · Leonida 的隐藏事件	https://www.youtube.com/watch?v=zqeATur5aBE
+@source	strangers	ConCon · 陌生人与怪咖任务录像	https://www.youtube.com/watch?v=CKnEEf5R-CQ
+@source	dog	GTA Series Videos · 摩托艇救援犬	https://www.youtube.com/watch?v=KPmMFfUvslg
+@source	tower	玩家原帖 · 瞄准后登塔的行人	https://www.reddit.com/r/GTA6unmoderated/comments/1y0p8sz/creepy_encounter_in_free_roam/
+@source	ship	VGC · 灯塔、沉船与诅咒之刃	https://www.videogameschronicle.com/guide/gta-6-cursed-knife-ghost-ship-easter-egg-walkthrough/
+@source	missing	玩家实录 · 寻找失踪游客	https://www.youtube.com/watch?v=9ghxq2sC1f0
+@source	passenger	Gamology · 被迫当司机	https://www.youtube.com/watch?v=cQ9mJcbKqGM
+@source	random	GTA6Ops · 随机事件与现场画面	https://gta6ops.com/guides/random-encounters/
+@source	field	GTAside · 玩家发现汇总	https://gtaside.com/tips/gta6/easter-eggs/
+@source	gallery	玩家实录 · 隐藏场景与恐怖遭遇	https://www.youtube.com/watch?v=Pt920oUKZ80
+@source	flush	Windows Central · Final Flush 实地流程	https://www.windowscentral.com/gaming/how-to-start-and-complete-the-final-flush-hidden-side-mission-in-gta-6-and-get-a-permanent-stamina-increase
+@source	ghost	玩家原帖 · 行车途中遇见女鬼	https://www.reddit.com/r/GTA6/comments/1y9xfza/wtf_is_this_game_i_think_i_shat_myself/
+@source	street	玩家合集 · 街头奇遇	https://gta6cut.com/streamers/gta-6-all-random-events-part-1
+@source	guide	vAnother Level · 隐藏随机遭遇	https://vanotherlevel.com/gta-6-random-events-secret-encounters-locations/
+@source	crab	废弃研究哨站 · 巨蟹现场记录	https://www.watchpreviously.com/news/gta-vi-easter-eggs-guide/
+时空与外星人	罪恶都市穿越 · Malibu	反应堆的拉杆通向过去的 Malibu 俱乐部。用「原版穿越」可直接请求这场演出。	secrets	k:puzzsubstn13=原版穿越
+时空与外星人	Badger 无线电塔与十二座电站	想从谜题本身玩起，可以选无线电塔或任一变电站。每项都是单独的原版记录。	field	k:puzzsubstn14=无线电塔开关|k:puzzsubstn01=第 1 座变电站|k:puzzsubstn02=第 2 座变电站|k:puzzsubstn03=第 3 座变电站|k:puzzsubstn04=第 4 座变电站|k:puzzsubstn05=第 5 座变电站|k:puzzsubstn06=第 6 座变电站|k:puzzsubstn07=第 7 座变电站|k:puzzsubstn08=第 8 座变电站|k:puzzsubstn09=第 9 座变电站|k:puzzsubstn10=第 10 座变电站|k:puzzsubstn11=第 11 座变电站|k:puzzsubstn12=第 12 座变电站
+时空与外星人	UFO 绑架、逃脱与营救	从路边弃车开始，或直接选择飞船、营救设施。营救入口内可以继续选车队章节。	gallery	p:ufoabductionabandonedcar=路边弃车与初遇|p:ufoabductionescapeufo=逃离飞船|p:ufoabductionretrievealien=营救外星人
+时空与外星人	寻找 UFO 的人	原版给寻找飞碟的路人单独登记了遭遇。	-	p:ufoseeker
+时空与外星人	总统地堡与洗脑实验	从战争纪念牌找线索，也可选择秘密舱门、总统地堡或洗脑段落。	field	p:bigwarplaques=纪念牌|p:bigwarroadsidebar=路边酒吧|p:bigwarsecrethatch=秘密舱门|p:bigwarpresidentialbunker=总统地堡|p:mkultradrugtrip=洗脑实验
+时空与外星人	天空留言与秘密据点	从空中的横幅追到密室和据点。原版分别登记了这几处场面。	-	p:skymessagebanner=空中横幅|p:skymessagechamber=密室|p:skymessagelair=据点|p:skymessageraid=突袭
+时空与外星人	瞭望塔上的不死追踪者	在 Key Lento 的 Badger 塔上，用瞄准镜观察远处的行人。/玩家拍到对方回望、靠近并袭击主角。下方可前往观察点。	tower	a:puzzsubstn14=前往 Badger 塔观察点
+时空与外星人	停车楼上的狙击手与飞碟	玩家在 Washington Beach 停车楼顶遭遇狙击手，随后看见飞碟。/这是另一条目击记录。	field	-
+时空与外星人	知道自己活在游戏里的人	在 Belville 的房子检查车库，寻找住户留下的笔记。	gallery	-
+灵异与恐怖	闹鬼公路与后座女鬼	从公路初遇开始，或把后座现身、后备厢异变、车辆起火交给各自的车辆脚本。	ghost	p:hauntedfreeway=公路初遇|p:hauntedfreewaybackseathaunting=女鬼上车与突脸|p:hauntedfreewaytrunkhaunting=后备厢异变|p:hauntedfreewaycarfire=车辆起火
+灵异与恐怖	闹鬼酒店 · Marbelle	穿过走廊进入楼梯间，观察封门和墙面异变，等出口重新打开。	secrets	x:CED76548
+灵异与恐怖	坏电梯里的杀手小丑	Haymarket 的气球电梯里藏着小丑。游戏给电梯惊吓单独登记了剧情。	secrets	p:creepyclownelevator
+灵异与恐怖	幽灵灯塔、沉船与幽灵船	Little Hardin 岛的灯塔上有两个幽灵扭打。日记把人引向海底，最后回到塔上看船。	ship	x:2C31291A=塔顶幽灵扭打|x:C9B56428=废屋日记|x:B7E3C085=沉船与诅咒之刃|x:AE40AD3F=从塔上看幽灵船
+灵异与恐怖	金属乐迷与地狱之战	从 Port Gellhorn 乐迷的屋子出发；想看后半段，可单选地狱幻觉。	secrets	p:circlesofhellhouse=乐迷的屋子|p:circlesofhelldrugtrip=地狱之旅
+灵异与恐怖	闹鬼仓库 · 再访	再次进入原版 hauntedwarehousereturn 记录的仓库。	-	p:hauntedwarehousereturn=仓库再访
+灵异与恐怖	Capri 五芒星召唤仪式	在 Capri 北部、Tortoise Lake 附近的仓库寻找地面上的五芒星。	secrets	-
+灵异与恐怖	海德岛 · 猎人成为猎物	可以从帮人搬沙发的引子开始，也可以选择岛上的麻醉伏击。	guide	p:couchloader=搬沙发|p:murderislandtranq=海德岛麻醉伏击
+灵异与恐怖	失踪游客与凶手的收藏室	Port Gellhorn 的失踪案有独立的收藏室与结局入口。	missing	p:missingtouriststrophyroom=凶手的收藏室|p:missingtouristsconclusion=失踪案结局
+灵异与恐怖	杀手凯伦的五条线索	前四项是原版编号的线索，第五项登记了与 Killer Karen 对峙的演出。	secrets	k:puzzkkp1=线索 1|k:puzzkkp2=线索 2|k:puzzkkp3=线索 3|k:puzzkkp4=线索 4|k:puzzkkp5=与凯伦对峙
+灵异与恐怖	机器玩偶仓库	在 Vice Noveltease 仓库，玩偶会在玩家探索时苏醒。	random	p:sexrobots|k:puzzsdp=仓库谜题
+灵异与恐怖	西村沼泽女巫	接近聚落里的女巫，聚焦后听她说话。也可以留在附近看她走进沼泽。	-	x:20C970A3=西村初遇
+灵异与恐怖	下水道里有人说话	从排水口传来的声音是独立发现事件。不同地点分别保留。	guide	p:voiceinstormdrain
+灵异与恐怖	田野里的声音	原版的野外声音秘密，选择其登记地点前往。	-	p:voiceinfield
+灵异与恐怖	黑猫之谜	原版秘密事件收录了黑猫的独立入口。	-	p:blackcatmystery
+灵异与恐怖	伐木场的幻觉	原版为伐木场的幻觉过程单独登记了场景。	-	p:loggingsitedrugtrip
+怪物与动物	草莓农场的红浩克 · 凯尔	凯尔的农场故事包括农田喷洒、变身和仓库结局。变身任务内还可选围堵章节。	strangers	p:farmmonstermancropdusting=农田喷洒|p:farmmonstermanmonstertransform=谷仓变身与围堵|p:farmmonstermanwarehousefinale=仓库结局
+怪物与动物	废弃研究站的巨蟹	沼泽研究站里有电脑，也有近距离袭击玩家的巨蟹。	crab	p:abandonedresearchoutpost
+怪物与动物	沼泽臭鼬猿 · 公路目击	注意沼泽路边出现的身影。这里收录横穿公路的遭遇；Kirk 的寻踪任务另有后续。	strangers	p:swampskunkroadcrossings
+怪物与动物	开摩托艇的救援犬 · Cool Dog	海上遇险时能听到引擎和狗叫。靠近这条开摩托艇的狗，可以搭它的便车。	dog	p:WatercraftDog
+怪物与动物	选美奶牛 Tootsie	果园附近有走失的奶牛。原版还登记了探望奶牛的事件。	random	p:runawaycow=走失的奶牛|p:visitcow=探望奶牛
+怪物与动物	水族馆的虎鲸抗议	在水族馆遇见抗议者，跟随他们的原版事件。	strangers	p:ecogroupaquariumprotest
+怪物与动物	猴子实验室抗议	动物保护组织的另一条行动发生在实验室。	strangers	p:ecogroupmonkeylabprotest
+怪物与动物	海边的人鱼	此发现入口的原版脚本直接引用了 mermaid 场景对象。	-	x:59A10339
+怪物与动物	便利店来了条鳄鱼	鳄鱼进了便利店，玩家可以从原版场景的入口加入。	-	p:conveniencestoregator
+怪物与动物	跑步时被美洲狮追	这是公路上的动物追逐遭遇。	-	p:pantherchaseworkout
+怪物与动物	陷进泥里的货车	路人向你求助；有玩家打开车尾，在里面发现了老虎。	random	p:stuckvehicle
+怪物与动物	搁浅的鲸鱼	在 Capri 以北的海滩靠近鲸腹，玩家记录到了爆裂场面。	field	-
+怪物与动物	海底巨物 · Kraken 与 Leviathan	玩家分别在 Gloriana Key 东南和 Bobcat Key 以西的深水发现了它们。	field	-
+街头奇遇	后座劫持 · 被迫当司机	陌生乘客跳上车，用枪逼主角开往目的地。	passenger	p:backseatholdup
+街头奇遇	快餐取餐口的争执	汽车餐厅的客人当场失控。	-	p:drivethrumeltdown
+街头奇遇	Sahara 车祸与代送快递	起火车辆里的司机和委托送件的快递员是两场独立遭遇。	random	p:iecarcrashtrappedinfire=起火车辆救人|p:saharadelivery=替快递员送件
+街头奇遇	醉汉开着拖拉机	路上摇摇晃晃的拖拉机司机会找玩家帮忙。	random	p:duitractor
+街头奇遇	桥上的跳水挑战	桥边的人会向玩家发出挑战，现场有可选对话。	random	p:bridgejumpers
+街头奇遇	后院摔角擂台	在 Hamlet 的拖车门口找人，参加后院摔角。	random	p:backyardwrestlingringfight
+街头奇遇	一美元买个建议	陌生人卖人生忠告；继续听下去，开价和说法都会变。	random	p:quickquestionmoneyforadvice
+街头奇遇	母女搭档抢店	在现场遇见一对搭档作案的母女。	street	p:vanloadrobberymotherdaughter
+街头奇遇	电动代步车上的劫匪	街头抢劫牵扯进一辆行动代步车。	street	p:muggingmobilityscooter
+街头奇遇	香蕉抢劫便利店	便利店劫匪手里的道具是一根香蕉。	-	p:conveniencestorerobbery_banana
+街头奇遇	比基尼劫匪与高尔夫球车	劫匪的逃跑载具是一辆高尔夫球车。	-	p:bikinirobbergolfcart
+街头奇遇	拿锤子的女人	从阳台对峙、挥锤威胁到砸车，游戏分别登记了三种入口。	-	p:hammerladybalconyconfront=阳台对峙|p:hammerladyhammerthreat=挥锤威胁|p:hammerladyvehicleattack=袭击车辆
+街头奇遇	错认停车小弟	路人把主角当成代客泊车员，还可以查看再次见面的事件。	-	p:mistakenvalet=首次误会|p:mistakenvaletreturnvisit=再次见面
+街头奇遇	路边的防弹演示	有人当众演示防弹装备，原版为这次演示登记了单独的遭遇。	-	p:bulletproofdemonstration
+街头奇遇	野外射击出糗	选择红脖子练靶或意外误伤的场景。	random	p:targetpracticerednecks=乡间练靶|p:targetpracticefriendlyfire=练靶误伤
+街头奇遇	救生员的另一面	查看直播、私下办派对，或当班睡着的海滩救生员。	-	p:beachlifeguardlivestreaming=工作直播|p:beachlifeguardprivaterave=海滩派对|p:beachlifeguardsleepingonjob=上班打盹
+街头奇遇	路边的酒驾检查	原版登记了不同司机在清醒测试中的遭遇。	-	p:duisobrietytestdragqueen=变装表演者|p:duisobrietytestrichgirl=富家女
+街头奇遇	车子连猫一起被抢	劫车时被卷进事件的还有一只猫。	-	p:carjackingcat
+街头奇遇	沙滩网红与特技直播	可以选择海滩网红、汽车网红或特技网红的现场。	-	p:beachinfluencer=海滩网红|p:vehicleinfluencer=汽车网红|p:stuntinfluencer=特技网红
+追逐与意外	缉毒突袭一间车库	警员包围了车库。玩家记录的其中一场误会与猫砂有关。	random	p:swatraidgarage
+追逐与意外	迫降的飞机与沼泽坠机	可以从紧急迫降开始，也可以直接查看原版登记的坠机现场。	random	p:emergencylanding=紧急迫降|p:emergencylandingcrashsite=坠机现场|p:drugplaneaftermath=运毒飞机残骸
+追逐与意外	走私飞机与黑吃黑	走私航班与交易反目使用不同的原版入口。	-	p:planesmuggling=走私航班|p:planesmugglingdoublecross=黑吃黑
+追逐与意外	押钞车大劫案	选择一个原版地点，加入当地的押钞车劫案。	-	p:armoredcarrobbery
+追逐与意外	业余银行劫匪的逃亡	原版分别登记了普通团伙和业余团伙的逃车现场。	-	p:bankrobberygetaway=劫后逃车|p:bankrobberygetawayamateurcrew=业余团伙逃车
+追逐与意外	高速路上遭伏击	查看公路劫案事故、Kingfishers 或 San 4 San 突袭。	street	p:highwayheistaccident=公路劫案事故|p:hopoutattack_kingfishers=Kingfishers 突袭|p:hopoutattack_san4san=San 4 San 突袭
+追逐与意外	街头飙车集会	当地车手聚集的原版事件。	strangers	p:streetracermeet
+追逐与意外	特技发起人的体育场飞跃	从邀约开始，经发布派对，或直接选择体育场跳跃。	-	p:stuntpromoterpitch=特技邀约|p:stuntpromoterlaunchparty=发布派对|p:stuntpromoterstadiumjump=体育场飞跃
+追逐与意外	警用直升机搜捕	城里出现警用直升机，地面正在进行搜捕。	-	p:policechopperhunt
+追逐与意外	假救护车与移动制毒现场	此入口的原版程序把应急车辆和制毒现场放在同一次遭遇里。	-	p:emergencyvehicledruglab
+追逐与意外	生存狂的机关大院	闯入布满机关的院子，也可以单独选择再度试验防御的事件。	-	p:survivalcompoundtrap=大院陷阱|p:survivalcompoundretestdefenses=再次试验防御
+秘密地点与解谜	高塔鸟巢里的彩蛋	在最高的广播塔上拿起彩蛋往下丢。原版入口包含砸中汽车的动画。	field	k:discogbn
+秘密地点与解谜	Final Flush · 不冲水阴谋	公厕海报的二维码引出 Dr. Merle。此处可请求叛逃者的演出，/整条支线的起点仍需在游戏中扫码。	flush	x:B28876F8=不冲水组织的叛逃者
+秘密地点与解谜	天坑与地心空洞大会	参加空心地球信徒的集会，或直接查看天坑及后续现场。	-	p:hollowearthconvention=信徒大会|p:hollowearthersinkhole=天坑|p:hollowearthersinkholeaftermath=天坑后续
+秘密地点与解谜	预言师与灵媒	可以分别访问占卜者和布道灵媒的原版场景。	field	p:psychic=占卜者|p:spiritmediumpreacher=灵媒布道
+秘密地点与解谜	养老院逃出计划	原版秘密系列共有三条编号记录；末段还有独立的海边老妇人入口。	-	k:secreofh1=养老院初遇|k:secreofh2=后续线索|k:secreofh3=后续遭遇|p:oldfolkshomemysterybeachlady=海边的老妇人
+秘密地点与解谜	废弃监狱隧道	沿逃生隧道探索尽头留下的线索。	field	p:prisontunnel
+秘密地点与解谜	庭院拍卖与旧西部帽子	玩家在 Port Gellhorn 的庭院拍卖见过西部帽。列表保留本版的拍卖入口。	field	p:yardsale
+秘密地点与解谜	神秘储物间与车辆揭晓	检查原版秘密里的电脑与储物间。第二条记录包含揭开车辆的演出。	-	k:secredms1=电脑与线索|k:secredms2=储物间揭晓
+秘密地点与解谜	露营地的废弃面包车	探索原版登记的遗弃车辆现场。	-	p:foundabandonedvan
+秘密地点与解谜	大麻发射器	可直接选择原版登记的 weedcannon 发现事件。	-	p:weedcannon
+秘密地点与解谜	Tenebrae Lux 隐藏后续	游戏机里的 Tenebrae Lux 有对应的原版后续记录。	field	p:tenebraeluxaftermath
+秘密地点与解谜	街机风格的兄弟水管工帽	玩家在 Lummox County 的废墟下方找到悬浮方块，向上跳能碰到它。	field	-
+秘密地点与解谜	蘑菇迷宫	Lake Tallaloko 东南岸有橙色集装箱，玩家从箱内的蘑菇进入迷宫。	field	-
+秘密地点与解谜	忍者神龟排水口	在 Lake Tallaloko 与 Millport 之间的混凝土排水口，留意小龟、披萨盒和老鼠。	field	-
+秘密地点与解谜	Dexter 的房间与码头	在 Washington Island 寻找与剧集有关的公寓和码头布景。	secrets	-
+秘密地点与解谜	荒岛 SOS 手机	Bobcat Key 以南的小岛上有一部埋在沙里的手机。	field	k:discosos
+秘密地点与解谜	会说话的鹦鹉	在 Key Lento 的 Three Sheets 酒铺后院，留意那只会开口的鸟。	field	-
+秘密地点与解谜	海滨旅馆 3C · 疤面煞星	在 Ocean Beach 的 Sunlite Motel 探索 3C 房门。	field	-
+秘密地点与解谜	失灵的家用机器人 Domestobot	线索在 Salton 的 NW 17th Street 仓库储藏室。留意机器人对挑衅的反应。	field	k:discosr
+秘密地点与解谜	石山的防火瞭望塔日志	检查 Mount Kalaga 的护林员日志，寻找几个瞭望塔之间的无线电记录。	field	-
+街头奇遇	被警方包围的狐狸装男子	Vice City 的路边有一名穿狐狸布偶装的男子，玩家可选择帮他脱身。	random	-
+街头奇遇	垃圾箱里的律师	留意探出绿色垃圾箱的西装男子。游戏为这类人物登记了三个 ie_dump 互动，由现场提供地点。	random	x:8C32DDE8=垃圾箱互动|x:5DAD5907=垃圾箱互动|x:0C461BFD=垃圾箱互动
+街头奇遇	解救运熊车里的熊	抗议者拦住动物运输车。和现场人物交谈后，玩家可以选择是否放熊。	random	-
+灵异与恐怖	宠物墓地的祭坛	在 Grayson 以南树林找到祭坛，可用手机的 WAiNK 扫描。	field	-
+秘密地点与解谜	海滩钢琴与卡瑟城路牌	从 Shoeless Keys 海滩上的旧钢琴走进树林，路牌上有多个 R 星城市名。	field	-
+秘密地点与解谜	海滩漂流瓶	在 Shoeless Keys 一带寻找遇难者留下的瓶中信。	field	-
+秘密地点与解谜	Undaunted 血迹游艇	在 Pelican Valley 的坠机现场寻找飞行员笔记。后续线索指向 Bobcat Key 以西的游艇。	field	-
+秘密地点与解谜	侏罗纪公园的越野车	Millport 的住宅草坪上停着一辆带观光车涂装的越野车。	field	-
+秘密地点与解谜	Christine 闹鬼汽车	玩家在北 Leonard County 一间车库见过这辆电影致敬车。	field	-
+秘密地点与解谜	捉鬼车与万圣节住宅	在 Capri 的 Fortuna Street 留意房屋车道上的特别旅行车。	field	-
+秘密地点与解谜	绝命毒师的熏蒸屋	在 Capri 寻找罩着除虫帐篷的住宅。	field	-
+秘密地点与解谜	地下洞穴 Selkie Hole	在 Emerald Springs 西侧的小屋找潜水装备，从水下沿黄色绳索探索。	field	-
+秘密地点与解谜	抛硬币许愿	原版的这条秘密包含投币与许愿对话。	-	k:secrelt
+街头奇遇	徒步者遭到跟踪	野外徒步者遭到跟踪，原版在多个地点登记了遭遇。	-	p:stalkedhiker
+追逐与意外	车行里抢跑车	进入原版登记的车行盗车事件。还有渡轮上的盗车后续记录。	-	p:dealershiptheft=车行盗车|p:showroomferrycarstealaftermath=渡轮后续

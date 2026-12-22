@@ -1,0 +1,51 @@
+--- a/src/games/gta6/gta6_profile.cpp
++++ b/src/games/gta6/gta6_profile.cpp
+@@ -589,6 +589,39 @@
+ std::mutex g_programsMu;
+ std::unordered_map<std::uint32_t, std::uintptr_t> g_programs;
+ 
++// Xbox 1794606036, discoverables::04EFC7. Its original seen check branches over
++// the two area handlers. A displacement of four from the operand lands at 04F106.
++// Only the two low bytes of that displacement differ. The VM still consumes its
++// condition normally. All original callbacks and save writes remain intact.
++bool hotelReplayRequested=false;
++std::uintptr_t hotelReplayProgram=0;
++int HotelReplay(std::uintptr_t program,bool requested) {
++    __try {
++        ProgramInfo pi{};
++        if(!ReadProgram(program,&pi) || !pi.valid || !pi.obfuscated || pi.name!=0x530A87AA ||
++           *reinterpret_cast<const uint32_t*>(program+0xF8)!=586151)return -1;
++        auto* branch=reinterpret_cast<uint8_t*>(pi.code+0x4F100);
++        constexpr uint8_t prefix[]{0xA0,0xC4,0x9A,0xAE};
++        constexpr uint8_t suffix[]{0xA7,0xB6,0xF6,0xC2,0x34,0xC1};
++        if(memcmp(branch-2,prefix,sizeof(prefix)) || memcmp(branch+4,suffix,sizeof(suffix)))return -1;
++        if(requested && hotelReplayProgram==program && branch[2]==0x11 && branch[3]==0x94)return 1;
++        if(!requested && hotelReplayProgram!=program)return 0;
++        const short original=0x5E9D,fallthrough=static_cast<short>(0x9411);
++        short from=requested?original:fallthrough, to=requested?fallthrough:original;
++        if(InterlockedCompareExchange16(reinterpret_cast<volatile short*>(branch+2),to,from)!=from)return -1;
++        hotelReplayProgram=requested?program:0;
++        SHVI_LOG("F5 hotel original seen branch %s",requested?"bypassed":"restored");
++        return requested?1:0;
++    } __except(EXCEPTION_EXECUTE_HANDLER){return -1;}
++}
++extern "C" __declspec(dllexport) int shvi_hotel_replay(int enable) {
++    std::lock_guard lock(g_programsMu);
++    auto found=g_programs.find(0x530A87AA);
++    hotelReplayRequested=enable!=0;
++    if(found==g_programs.end())return 0;
++    return HotelReplay(found->second,hotelReplayRequested);
++}
++
+ void ProgramLinkDetour(void* program) {
+     g_link.original(program);
+     CensusProgram(program);
+@@ -597,6 +630,8 @@
+         if (ReadProgram(reinterpret_cast<std::uintptr_t>(program), &pi) && pi.valid) {
+             std::lock_guard lock(g_programsMu);
+             g_programs[pi.name] = reinterpret_cast<std::uintptr_t>(program);
++            if(pi.name==0x530A87AA && hotelReplayRequested)
++                HotelReplay(reinterpret_cast<std::uintptr_t>(program),true);
+         }
+     }
+     if (g_link.logged.fetch_add(1) >= kMaxInventoryLines) return;

@@ -1,3 +1,30 @@
+# Native Trainer F5 1.3.0
+
+这是基于 Kerosene 0.14.2-alpha 的故事模式修改器分支。按 **F5** 打开本机菜单，标题下显示 **交流群：1127853060**。选择第三项「社区功能 · Kerosene」进入社区功能，社区首页按 Backspace 返回。
+
+- [NativeTrainer](NativeTrainer) 包含本机菜单、故事世界模块、SDK 宿主、社区桥接和构建脚本。
+- [VODKA 适配版](VodkaMods/src/NativeTrainer) 保留独立配置、剧情模式和 Alt+F5。两个版本使用各自同级 ModRuntime 下的接口头文件。
+- [社区来源与许可](NativeTrainer/COMMUNITY.md) 和 [安装说明](NativeTrainer/分发使用说明.md) 随源码提供。未包含游戏、个人配置、可执行文件和存档。
+
+## 构建 F5
+
+使用 Windows、Visual Studio C++、CMake 和 Python 3。在仓库根目录打开 PowerShell，准备固定版本的上游工作树，再选择需要的构建命令。首次构建会下载依赖。
+
+```powershell
+git fetch https://github.com/ACDevkit/Kerosene.git refs/tags/v0.14.2-alpha
+git worktree add --detach .build-workspace/kerosene-latest 0d799f49cad295bd611cc6bdcd93ab3e604b825d
+$source = (Resolve-Path .build-workspace/kerosene-latest).Path
+.\NativeTrainer\build.ps1 -KeroseneSource $source
+# VODKA 适配版
+.\VodkaMods\src\NativeTrainer\build.ps1 -KeroseneSource $source
+```
+
+构建结果位于对应的 package 目录。需要已有的 ScriptHook VI 宿主。VODKA 使用独立的 hosts/trainer 或 hosts/combined 目录，复制相应包中的 mods/LeonidaF5 和 mods/gta6-mod-sdk 到选定宿主。VodkaMods 下的整套环境部署脚本还依赖本地游戏及其他模组工程，单独构建 F5 使用上面的命令。
+
+以下为上游说明，原版安装包及快捷键与本分支不同。
+
+---
+
 # Kerosene v0.14.2-alpha
 
 <p align="center">

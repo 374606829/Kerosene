@@ -67,3 +67,6 @@ research/vicerpf-src/
 tests/sim/native_db.inc
 # a menu dump the simulator writes when run from tests/sim (docs/menu.json is the one kept)
 tests/sim/menu.json
+
+/.build-workspace/
+/VodkaMods/src/.build-workspace/

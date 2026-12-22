@@ -1,0 +1,64 @@
+--- a/src/games/gta6/gta6_profile.cpp
++++ b/src/games/gta6/gta6_profile.cpp
+@@ -622,6 +622,46 @@
+     return HotelReplay(found->second,hotelReplayRequested);
+ }
+ 
++// Both West Hamlet exports build the same controller closure. Select its original
++// first-encounter argument only while F5 is starting the local content instance.
++bool witchReplayRequested=false;
++std::uintptr_t witchReplayProgram=0;
++int WitchReplay(std::uintptr_t program,bool enable) {
++    __try {
++        ProgramInfo pi{};
++        if(!ReadProgram(program,&pi) || !pi.valid || !pi.obfuscated || pi.name!=0x35814913 ||
++           *reinterpret_cast<const uint32_t*>(program+0xF8)!=0x1FE23)return -1;
++        // A whole aligned word includes the push opcode and its four-byte operand.
++        // The neighboring instructions and the source export must still match this build.
++        constexpr long long local=0xB061C5E4BEC2F661ll;
++        constexpr long long first=0xB017704AAFC2F661ll;
++        constexpr uint8_t expectedFirst[]{0xF6,0xC2,0xAF,0x4A,0x70,0x17};
++        if(memcmp(reinterpret_cast<const void*>(pi.code+0x12E2D),expectedFirst,sizeof(expectedFirst)))return -1;
++        auto word=reinterpret_cast<volatile long long*>(pi.code+0x12ED8);
++        if(reinterpret_cast<std::uintptr_t>(word)%8)return -1;
++        if(!enable && witchReplayProgram!=program)return 0;
++        auto before=enable?local:first,after=enable?first:local;
++        auto observed=InterlockedCompareExchange64(word,after,before);
++        if(observed!=before && !(enable && observed==first && witchReplayProgram==program))return -1;
++        witchReplayProgram=enable?program:0;
++        SHVI_LOG("F5 witch authored West Hamlet export %s",enable?"selected first encounter":"restored");
++        return enable?1:0;
++    } __except(EXCEPTION_EXECUTE_HANDLER){return -1;}
++}
++extern "C" __declspec(dllexport) int shvi_witch_replay(int enable) {
++    std::lock_guard lock(g_programsMu);
++    witchReplayRequested=enable!=0;
++    if(!enable){
++        auto prev=witchReplayProgram;
++        if(!prev)return 0;
++        auto result=WitchReplay(prev,false);
++        witchReplayProgram=0;
++        return result;
++    }
++    auto it=g_programs.find(0x35814913);
++    return it==g_programs.end()?0:WitchReplay(it->second,true);
++}
++
+ void ProgramLinkDetour(void* program) {
+     g_link.original(program);
+     CensusProgram(program);
+@@ -630,6 +670,14 @@
+         if (ReadProgram(reinterpret_cast<std::uintptr_t>(program), &pi) && pi.valid) {
+             std::lock_guard lock(g_programsMu);
+             g_programs[pi.name] = reinterpret_cast<std::uintptr_t>(program);
++            if(pi.name==0x35814913 && witchReplayRequested){
++                auto current=reinterpret_cast<std::uintptr_t>(program);
++                if(witchReplayProgram && witchReplayProgram!=current){
++                    WitchReplay(witchReplayProgram,false);
++                    witchReplayProgram=0;
++                }
++                WitchReplay(current,true);
++            }
+             if(pi.name==0x530A87AA && hotelReplayRequested)
+                 HotelReplay(reinterpret_cast<std::uintptr_t>(program),true);
+         }
